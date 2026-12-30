@@ -176,7 +176,10 @@ function requestWithRedirects(urlStr, headers, maxRedirects = 5, timeoutMs = 150
 async function fetchJsonWithRedirects(urlStr) {
   const res = await requestWithRedirects(
     urlStr,
-    { Accept: 'application/vnd.github+json' },
+    {
+      Accept: 'application/vnd.github+json',
+      'Cache-Control': 'no-cache',
+    },
     5,
     12000,
   );
@@ -890,6 +893,7 @@ ipcMain.handle('wuwa:download-and-apply-update', async (_event, payload) => {
     });
 
     // 2. 포터블 실행 환경: 기존 EXE를 _backup 폴더로 이동 후 새 버전 배치 및 자동 재실행
+    // (PowerShell .ps1 실행 정책 차단을 피하기 위해 순수 Windows UTF-8 .cmd 업데이터 사용)
     if (portable.isPortableRuntime && portable.portableExePath) {
       const currentExe = portable.portableExePath;
       const exeDir = portable.portableDir;
@@ -900,64 +904,77 @@ ipcMain.handle('wuwa:download-and-apply-update', async (_event, payload) => {
         .replace(/[-:T]/g, '')
         .slice(0, 14);
 
-      const psEscape = (s) => String(s).replace(/'/g, "''");
-      const psScript = `
-$ErrorActionPreference = 'Stop'
-$ParentPid = ${process.pid}
-$CurrentExe = '${psEscape(currentExe)}'
-$StagedExe = '${psEscape(stagedPath)}'
-$TargetExe = '${psEscape(targetExe)}'
-$BackupDir = '${psEscape(backupDir)}'
-$ExeDir = '${psEscape(exeDir)}'
-$Stamp = '${stamp}'
+      const currentName = path.basename(currentExe);
+      const currentStem = path.basename(currentName, path.extname(currentName));
+      const currentExt = path.extname(currentName);
+      const targetName = path.basename(targetExe);
+      const targetStem = path.basename(targetName, path.extname(targetName));
+      const targetExt = path.extname(targetName);
 
-function Move-ToBackup([string]$FilePath) {
-  if (-not (Test-Path -LiteralPath $FilePath)) { return }
-  New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
-  $name = [System.IO.Path]::GetFileName($FilePath)
-  $dest = Join-Path $BackupDir $name
-  if (Test-Path -LiteralPath $dest) {
-    $stem = [System.IO.Path]::GetFileNameWithoutExtension($name)
-    $ext = [System.IO.Path]::GetExtension($name)
-    $dest = Join-Path $BackupDir ($stem + '_' + $Stamp + $ext)
-  }
-  for ($i = 0; $i -lt 30; $i++) {
-    try {
-      Move-Item -LiteralPath $FilePath -Destination $dest -Force
-      return
-    } catch {
-      Start-Sleep -Milliseconds 500
-    }
-  }
-}
+      const updateLogPath = path.join(app.getPath('userData'), 'last-update.log');
+      const cmdEscape = (s) => String(s).replace(/%/g, '%%');
+      const cmdScript = [
+        '@echo off',
+        'setlocal EnableExtensions',
+        'chcp 65001 >nul',
+        `set "LOG_FILE=${cmdEscape(updateLogPath)}"`,
+        `set "PARENT_PID=${process.pid}"`,
+        `set "CURRENT_EXE=${cmdEscape(currentExe)}"`,
+        `set "STAGED_EXE=${cmdEscape(stagedPath)}"`,
+        `set "TARGET_EXE=${cmdEscape(targetExe)}"`,
+        `set "BACKUP_DIR=${cmdEscape(backupDir)}"`,
+        `set "EXE_DIR=${cmdEscape(exeDir)}"`,
+        `set "CUR_NAME=${cmdEscape(currentName)}"`,
+        `set "CUR_ALT=${cmdEscape(`${currentStem}_${stamp}${currentExt}`)}"`,
+        `set "TGT_NAME=${cmdEscape(targetName)}"`,
+        `set "TGT_ALT=${cmdEscape(`${targetStem}_${stamp}${targetExt}`)}"`,
+        'echo [START] PID=%PARENT_PID% > "%LOG_FILE%"',
+        'ping -n 3 127.0.0.1 >nul',
+        'echo [WAIT_DONE] >> "%LOG_FILE%"',
+        '',
+        'if not exist "%BACKUP_DIR%" mkdir "%BACKUP_DIR%"',
+        '',
+        'if not exist "%CURRENT_EXE%" goto cur_moved',
+        'set "CUR_DEST=%BACKUP_DIR%\\%CUR_NAME%"',
+        'if exist "%BACKUP_DIR%\\%CUR_NAME%" set "CUR_DEST=%BACKUP_DIR%\\%CUR_ALT%"',
+        'set /a TRY_CUR=0',
+        ':retry_cur',
+        'move /Y "%CURRENT_EXE%" "%CUR_DEST%" >> "%LOG_FILE%" 2>&1',
+        'if not errorlevel 1 goto cur_moved',
+        'set /a TRY_CUR+=1',
+        'if %TRY_CUR% GEQ 30 goto cur_moved',
+        'ping -n 2 127.0.0.1 >nul',
+        'goto retry_cur',
+        ':cur_moved',
+        'echo [CUR_MOVED] >> "%LOG_FILE%"',
+        '',
+        'if not exist "%TARGET_EXE%" goto tgt_clear',
+        'set "TGT_DEST=%BACKUP_DIR%\\%TGT_NAME%"',
+        'if exist "%BACKUP_DIR%\\%TGT_NAME%" set "TGT_DEST=%BACKUP_DIR%\\%TGT_ALT%"',
+        'move /Y "%TARGET_EXE%" "%TGT_DEST%" >> "%LOG_FILE%" 2>&1',
+        ':tgt_clear',
+        '',
+        'set /a TRY_STG=0',
+        ':retry_stg',
+        'move /Y "%STAGED_EXE%" "%TARGET_EXE%" >> "%LOG_FILE%" 2>&1',
+        'if not errorlevel 1 goto stg_moved',
+        'set /a TRY_STG+=1',
+        'if %TRY_STG% GEQ 20 goto stg_moved',
+        'ping -n 2 127.0.0.1 >nul',
+        'goto retry_stg',
+        ':stg_moved',
+        'echo [STG_MOVED] >> "%LOG_FILE%"',
+        '',
+        'if exist "%TARGET_EXE%" (',
+        '  echo [LAUNCH] "%TARGET_EXE%" >> "%LOG_FILE%"',
+        '  start "" /D "%EXE_DIR%" "%TARGET_EXE%"',
+        ')',
+        '(goto) 2>nul & del /f /q "%~f0"',
+        '',
+      ].join('\r\n');
 
-try {
-  Wait-Process -Id $ParentPid -Timeout 25 -ErrorAction SilentlyContinue
-} catch {}
-Start-Sleep -Milliseconds 700
-
-Move-ToBackup -FilePath $CurrentExe
-if ((Test-Path -LiteralPath $TargetExe) -and ($TargetExe.ToLower() -ne $CurrentExe.ToLower())) {
-  Move-ToBackup -FilePath $TargetExe
-}
-
-for ($i = 0; $i -lt 20; $i++) {
-  try {
-    Move-Item -LiteralPath $StagedExe -Destination $TargetExe -Force
-    break
-  } catch {
-    Start-Sleep -Milliseconds 500
-  }
-}
-
-if (Test-Path -LiteralPath $TargetExe) {
-  Start-Process -FilePath $TargetExe -WorkingDirectory $ExeDir
-}
-Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
-`;
-      const psFile = path.join(os.tmpdir(), `wuwa-apply-update-${Date.now()}.ps1`);
-      // UTF-8 BOM을 포함해 Windows PowerShell 5.1이 한글 경로를 안전하게 해석하도록 저장
-      fs.writeFileSync(psFile, `\uFEFF${psScript}`, 'utf-8');
+      const cmdFile = path.join(os.tmpdir(), `wuwa-apply-update-${Date.now()}.cmd`);
+      fs.writeFileSync(cmdFile, cmdScript, 'utf-8');
 
       sendUpdateProgress({
         stage: 'applying',
@@ -967,15 +984,13 @@ Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction Silent
         message: '기존 실행 파일을 _backup으로 이동하고 새 버전을 실행합니다...',
       });
 
-      const child = spawn(
-        'powershell.exe',
-        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', psFile],
-        {
-          detached: true,
-          stdio: 'ignore',
-          windowsHide: true,
-        },
-      );
+      const comspec = process.env.ComSpec || 'C:\\Windows\\System32\\cmd.exe';
+      const child = spawn(comspec, ['/d', '/c', cmdFile], {
+        cwd: os.tmpdir(),
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
       child.unref();
 
       setTimeout(() => {
@@ -983,6 +998,7 @@ Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction Silent
           overlayWindow.close();
         }
         app.quit();
+        setTimeout(() => app.exit(0), 600);
       }, 450);
 
       return {
