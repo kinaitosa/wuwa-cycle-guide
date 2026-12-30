@@ -1,4 +1,5 @@
 import { type ChangeEvent, type DragEvent, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ChevronDown,
   ChevronUp,
@@ -7,6 +8,7 @@ import {
   Loader2,
   RotateCcw,
   Upload,
+  X,
 } from 'lucide-react';
 import { COMBAT_STATS_BY_NAME } from '../data';
 import {
@@ -51,7 +53,17 @@ export function EchoOcrPanel({ resonatorName }: EchoOcrPanelProps) {
   const [showRawOcr, setShowRawOcr] = useState(false);
   const [ocrPreviewUrl, setOcrPreviewUrl] = useState<string | null>(null);
   const [syncDetectedEcho, setSyncDetectedEcho] = useState(true);
+  const [showExampleModal, setShowExampleModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!showExampleModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowExampleModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showExampleModal]);
 
   // Reset transient OCR toast/preview when switching resonator
   useEffect(() => {
@@ -238,8 +250,17 @@ export function EchoOcrPanel({ resonatorName }: EchoOcrPanelProps) {
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
+            onClick={() => setShowExampleModal(true)}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap bg-sky-500/18 hover:bg-sky-500/28 text-sky-200 border border-sky-400/45 cursor-pointer transition-colors duration-150"
+            title="인게임에서 어떤 화면을 캡처해야 하는지 예시 이미지를 확인합니다"
+          >
+            <ImageIcon className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+            이미지 예시
+          </button>
+          <button
+            type="button"
             onClick={handleFillSampleEndgameEcho}
-            className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 cursor-pointer transition-colors duration-150"
+            className="px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 cursor-pointer transition-colors duration-150"
             title="종결급 에코 평균 수치로 빠르게 채워봅니다"
           >
             샘플
@@ -251,10 +272,10 @@ export function EchoOcrPanel({ resonatorName }: EchoOcrPanelProps) {
               setOcrMessage('');
               setRawOcrText('');
             }}
-            className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[10px] bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer transition-colors duration-150"
+            className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[10px] whitespace-nowrap bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer transition-colors duration-150"
             title="이 공명자의 에코 합산 스탯을 초기화합니다"
           >
-            <RotateCcw className="w-2.5 h-2.5" aria-hidden="true" />
+            <RotateCcw className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
             초기화
           </button>
         </div>
@@ -424,6 +445,118 @@ export function EchoOcrPanel({ resonatorName }: EchoOcrPanelProps) {
           ))}
         </div>
       </div>
+
+      {/* OCR Example Images Modal */}
+      {showExampleModal &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="에코 OCR 캡처 예시 이미지"
+            onClick={() => setShowExampleModal(false)}
+            className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-6"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-4xl max-h-[88vh] flex flex-col ui-panel rounded-2xl border border-slate-600/70 shadow-[0_24px_60px_rgba(0,0,0,0.75)] overflow-hidden"
+            >
+              <div className="px-5 py-3.5 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+                  <h3 className="text-sm font-bold text-slate-100">
+                    에코 OCR 캡처 입력 예시 (연속 붙여넣기 누적 지원)
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowExampleModal(false)}
+                  className="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-slate-100 cursor-pointer transition-colors duration-150"
+                  aria-label="닫기"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                {/* Example 1: Main Echo Tab */}
+                <div className="md:col-span-5 ui-card rounded-xl p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-[11px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/45">
+                      예시 1 · 기본 에코 탭
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      6대 스탯 · 세트 · 메인 에코
+                    </span>
+                  </div>
+                  <div className="rounded-lg overflow-hidden border border-slate-700/80 bg-slate-950">
+                    <img
+                      src="./examples/echo_ocr_example_1_main.jpg"
+                      alt="에코 탭 기본 스탯 캡처 예시"
+                      decoding="sync"
+                      loading="eager"
+                      className="w-full max-h-[54vh] object-contain mx-auto block"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    인게임 <strong className="text-sky-200">[에코]</strong> 탭에서 스탯(HP·공격력·방어력·공효·크확·크피)과
+                    에코 어빌리티·화음 이펙트가 보이게 캡처 후{' '}
+                    <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 font-display text-[10px]">
+                      Ctrl+V
+                    </kbd>
+                    합니다.
+                  </p>
+                </div>
+
+                {/* Example 2: Expanded Detail Bonuses */}
+                <div className="md:col-span-7 ui-card rounded-xl p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/45">
+                      예시 2 · ••• 상세 피해 보너스 (선택)
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      스킬 · 일반 · 강공 · 해방 피증
+                    </span>
+                  </div>
+                  <div className="rounded-lg overflow-hidden border border-slate-700/80 bg-slate-950 p-2">
+                    <img
+                      src="./examples/echo_ocr_example_2_detail.jpg"
+                      alt="에코 상세 피해 보너스 캡처 예시"
+                      decoding="sync"
+                      loading="eager"
+                      className="w-full object-contain mx-auto block"
+                    />
+                  </div>
+                  <div className="space-y-1.5 text-[11px] text-slate-300 leading-relaxed">
+                    <p>
+                      에코 탭 중앙의 <code className="px-1 py-0.5 rounded bg-slate-800 text-slate-100">•••</code> 버튼을 눌러
+                      스킬별 피해 보너스 영역을 추가로 캡처해{' '}
+                      <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 font-display text-[10px]">
+                        Ctrl+V
+                      </kbd>
+                      하면 됩니다.
+                    </p>
+                    <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-400/35 text-emerald-200 text-[11px]">
+                      <strong>누적 병합 안내:</strong> 예시 1과 예시 2를 어떤 순서로 연속 입력해도
+                      겹치지 않는 기존 항목은 초기화되지 않고 그대로 유지됩니다.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-5 py-3 border-t border-slate-800 bg-slate-950/60 flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowExampleModal(false)}
+                  className="px-4 py-1.5 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer transition-colors duration-150"
+                >
+                  확인
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
