@@ -621,6 +621,73 @@ export function synthesizeCustomRotation(members: string[]): PartyRotation {
   };
 }
 
+/**
+ * 변주 없이 1사이클을 시작하는 3번 서포터의 오프닝 예열(회로 게이지 충전 등) 콤보 템플릿.
+ * 단일 사이클 파티에서 [시작 3 / 슬롯 3 / 슬롯 2 / 슬롯 1] 4행으로 표시된다.
+ */
+const SLOT3_STARTER_TEMPLATES: Record<
+  string,
+  { actions: string[]; estimatedSec: number; note: string }
+> = {
+  모니에: {
+    actions: ['교대', '평3', '강공(광역관측)', 'E', '평꾹(반전)', 'R', 'Q', '반주'],
+    estimatedSec: 6.5,
+    note: '1사이클 시작(회로 게이지 0): 평3으로 게이지 충전 → 강공(광역 관측 모드 진입) → E → 평꾹(반전) → R → Q → 반주',
+  },
+  파수인: {
+    actions: ['교대', '평4', '강공', 'E', '평4', '강공', 'R', 'Q', '반주'],
+    estimatedSec: 6.5,
+    note: '1사이클 시작(변주 없음): 평4·강공 2회로 협주 충전 후 해방 → 에코 → 반주',
+  },
+  벨리나: {
+    actions: ['교대', '평3', 'E', '점프', '공평2', 'R', 'Q', '반주'],
+    estimatedSec: 5.0,
+    note: '1사이클 시작(변주 없음): 평3으로 광합성 확보 후 E → 공중 평타 → 해방 → 반주',
+  },
+  릴리: {
+    actions: ['교대', '평/E', '평꾹(자동 특수강공)', 'R(꿈의 안식처)', 'Q', '반주'],
+    estimatedSec: 5.5,
+    note: '1사이클 시작(변주 없음): 평/E로 게이지 충전 → 특수강공 → 해방 → 반주',
+  },
+  수수: {
+    actions: ['교대', 'E', '평4', 'R', 'Q', '반주'],
+    estimatedSec: 5.5,
+    note: '1사이클 시작(변주 없음): E → 평4 → 해방 → 에코 → 반주',
+  },
+};
+
+function buildSlot3StarterStep(
+  loopSteps: ResolvedRotationStep[],
+  evalMap: Record<string, EvaluatedMemberSpec>,
+  specsByName: Record<string, UserResonatorSpec>,
+): ResolvedRotationStep | undefined {
+  if (loopSteps.length !== 3) return undefined;
+  const slot3Step = loopSteps.find((s) => s.slot === 3);
+  const slot2Step = loopSteps.find((s) => s.slot === 2);
+  if (!slot3Step || !slot2Step) return undefined;
+
+  const tpl = SLOT3_STARTER_TEMPLATES[slot3Step.resonator];
+  if (!tpl) return undefined;
+
+  const nextTarget = slot2Step.resonator;
+  const rawActions = tpl.actions.map((a) =>
+    a === '반주' ? `반주→${nextTarget}` : a,
+  );
+  const rawStep: RotationStep = {
+    slot: 3,
+    resonator: slot3Step.resonator,
+    actions: rawActions,
+    estimatedSec: tpl.estimatedSec,
+    note: tpl.note,
+  };
+  const [resolved] = applyEvaluationToSteps([rawStep], evalMap, specsByName, 'opening');
+  if (!resolved) return undefined;
+  return {
+    ...resolved,
+    isStarter: true,
+  };
+}
+
 export function buildResolvedRotation(
   rotation: PartyRotation,
   specsByName: Record<string, UserResonatorSpec>,
@@ -676,6 +743,10 @@ export function buildResolvedRotation(
     }
   }
 
+  const starterStep = !hasDistinctOpening
+    ? buildSlot3StarterStep(loopSteps, evalMap, specsByName)
+    : undefined;
+
   return {
     id: rotation.id,
     name: rotation.name,
@@ -684,6 +755,7 @@ export function buildResolvedRotation(
     openingNote: rotation.openingNote,
     memo: rotation.memo,
     hasDistinctOpening,
+    starterStep,
     openingSteps,
     loopSteps,
     warnings: dynamicWarnings,

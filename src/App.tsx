@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { UpdateModal } from './components/UpdateModal';
 import { PARTIES } from './data';
+import { getWatchedBindingKeys, orderTrackerSteps } from './engine/actionTracker';
 import { buildPartyGroups, resolveActiveAppRotation } from './engine/partyGroups';
 import { OverlayHud } from './overlay/OverlayHud';
 import { DamageCalcPage } from './pages/DamageCalcPage';
@@ -64,6 +65,10 @@ export function App() {
     activeStepIndex,
     timerRunning,
     stepElapsedSec,
+    trackerActive,
+    trackerStepIndex,
+    trackerActionIndex,
+    trackerHitCount,
     hydrateSnapshot,
     toggleActivePhase,
     stepNext,
@@ -73,6 +78,10 @@ export function App() {
     resetPlayback,
     setActiveStepIndex,
     updateOverlay,
+    setTrackerActive,
+    toggleActionTracker,
+    applyTrackerKeySignal,
+    stepTrackerManual,
   } = useAppStore();
 
   const partyGroups = useMemo(() => buildPartyGroups(PARTIES), []);
@@ -103,6 +112,14 @@ export function App() {
     resolved.hasDistinctOpening && overlay.activePhase === 'opening'
       ? resolved.openingSteps
       : resolved.loopSteps;
+  const orderedActiveSteps = useMemo(
+    () =>
+      orderTrackerSteps(
+        activeSteps,
+        !resolved.hasDistinctOpening ? resolved.starterStep : undefined,
+      ),
+    [activeSteps, resolved.hasDistinctOpening, resolved.starterStep],
+  );
 
   // Apply transparent overlay document class when in overlay window
   useEffect(() => {
@@ -154,6 +171,43 @@ export function App() {
     return () => window.removeEventListener('keydown', handler);
   }, [overlay.enableSingleKeyPhaseHotkey, overlay.hotkeys.togglePhase, toggleActivePhase]);
 
+  const handleToggleActionTracker = useCallback(() => {
+    if (!overlay.actionTrackerEnabled) return;
+    const next = !trackerActive;
+    setTrackerActive(next);
+    if (window.wuwaOverlay?.setKeyTrackerActive) {
+      const watched = getWatchedBindingKeys(overlay.keyBindings);
+      window.wuwaOverlay.setKeyTrackerActive(next, watched).catch(() => {});
+    }
+  }, [overlay.actionTrackerEnabled, overlay.keyBindings, trackerActive, setTrackerActive]);
+
+  // Turn off tracker & stop worker automatically if option is disabled
+  useEffect(() => {
+    if (!overlay.actionTrackerEnabled && trackerActive) {
+      setTrackerActive(false);
+      if (!isOverlayWindow) {
+        window.wuwaOverlay?.setKeyTrackerActive?.(false, []).catch(() => {});
+      }
+    }
+  }, [isOverlayWindow, overlay.actionTrackerEnabled, trackerActive, setTrackerActive]);
+
+  const watchedKeySig = useMemo(
+    () => getWatchedBindingKeys(overlay.keyBindings).sort().join(','),
+    [
+      overlay.keyBindings.skill,
+      overlay.keyBindings.liberation,
+      overlay.keyBindings.echo,
+      overlay.keyBindings.tuneBreak,
+    ],
+  );
+
+  // Update watched keys ONLY when actual keybinding string changes while tracker is active
+  useEffect(() => {
+    if (isOverlayWindow || !trackerActive || !overlay.actionTrackerEnabled) return;
+    const watched = watchedKeySig ? watchedKeySig.split(',') : [];
+    window.wuwaOverlay?.setKeyTrackerActive?.(true, watched).catch(() => {});
+  }, [isOverlayWindow, trackerActive, overlay.actionTrackerEnabled, watchedKeySig]);
+
   // Electron IPC sync & global shortcut command listener
   useEffect(() => {
     const api = window.wuwaOverlay;
@@ -175,10 +229,18 @@ export function App() {
           toggleActivePhase();
           break;
         case 'next-step':
-          stepNext(activeSteps.length);
+          if (overlay.actionTrackerEnabled && trackerActive) {
+            stepTrackerManual(1, orderedActiveSteps);
+          } else {
+            stepNext(activeSteps.length);
+          }
           break;
         case 'prev-step':
-          stepPrev(activeSteps.length);
+          if (overlay.actionTrackerEnabled && trackerActive) {
+            stepTrackerManual(-1, orderedActiveSteps);
+          } else {
+            stepPrev(activeSteps.length);
+          }
           break;
         case 'toggle-timer':
           toggleTimer();
@@ -186,11 +248,25 @@ export function App() {
         case 'reset-cycle':
           resetPlayback();
           break;
+        case 'toggle-action-tracker':
+          toggleActionTracker();
+          break;
+        case 'tracker-state-changed':
+          setTrackerActive(cmd.active);
+          break;
+        case 'tracker-key':
+          applyTrackerKeySignal(
+            { code: cmd.code, kind: cmd.kind },
+            orderedActiveSteps,
+            resolved.hasDistinctOpening,
+          );
+          break;
         case 'lock-changed':
           updateOverlay({ locked: cmd.locked });
           break;
         case 'visibility-changed':
           updateOverlay({ visible: cmd.visible });
+          if (!cmd.visible) setTrackerActive(false);
           break;
         case 'bounds-changed':
           updateOverlay({ width: cmd.width, height: cmd.height });
@@ -211,6 +287,10 @@ export function App() {
   }, [
     isOverlayWindow,
     activeSteps.length,
+    orderedActiveSteps,
+    overlay.actionTrackerEnabled,
+    trackerActive,
+    resolved.hasDistinctOpening,
     hydrateSnapshot,
     toggleActivePhase,
     stepNext,
@@ -218,6 +298,10 @@ export function App() {
     toggleTimer,
     resetPlayback,
     updateOverlay,
+    setTrackerActive,
+    toggleActionTracker,
+    applyTrackerKeySignal,
+    stepTrackerManual,
   ]);
 
   const handleOpenOverlay = async () => {
@@ -368,11 +452,24 @@ export function App() {
           activeStepIndex={activeStepIndex}
           timerRunning={timerRunning}
           stepElapsedSec={stepElapsedSec}
+          trackerActive={trackerActive}
+          trackerStepIndex={trackerStepIndex}
+          trackerActionIndex={trackerActionIndex}
+          trackerHitCount={trackerHitCount}
           fitTrigger={fitTrigger}
           onContentBoundsMeasure={handleContentBoundsMeasure}
           onTogglePhase={toggleActivePhase}
-          onStepPrev={() => stepPrev(activeSteps.length)}
-          onStepNext={() => stepNext(activeSteps.length)}
+          onToggleActionTracker={handleToggleActionTracker}
+          onStepPrev={() =>
+            overlay.actionTrackerEnabled && trackerActive
+              ? stepTrackerManual(-1, orderedActiveSteps)
+              : stepPrev(activeSteps.length)
+          }
+          onStepNext={() =>
+            overlay.actionTrackerEnabled && trackerActive
+              ? stepTrackerManual(1, orderedActiveSteps)
+              : stepNext(activeSteps.length)
+          }
           onToggleTimer={toggleTimer}
           onReset={resetPlayback}
           onToggleLock={handleToggleLock}

@@ -252,6 +252,7 @@ export interface OverlayHotkeys {
   togglePhase: string;
   toggleVisible: string;
   toggleLock: string;
+  toggleActionTracker: string;
   nextStep: string;
   prevStep: string;
   toggleTimer: string;
@@ -263,6 +264,7 @@ export interface OverlaySettings {
   phaseDisplayMode: PhaseDisplayMode;
   activePhase: CyclePhase;
   progressMode: ProgressMode;
+  actionTrackerEnabled?: boolean;
   actionDisplayMode: ActionDisplayMode;
   keyBindings: InGameKeyBindings;
   opacity: number;
@@ -299,6 +301,7 @@ export interface ResolvedRotationStep extends RotationStep {
   evaluation: EvaluatedMemberSpec;
   batteryInserted: boolean;
   shortcutApplied?: string;
+  isStarter?: boolean;
 }
 
 export interface ResolvedRotation {
@@ -309,6 +312,7 @@ export interface ResolvedRotation {
   openingNote: string;
   memo?: string;
   hasDistinctOpening: boolean;
+  starterStep?: ResolvedRotationStep;
   openingSteps: ResolvedRotationStep[];
   loopSteps: ResolvedRotationStep[];
   warnings: string[];

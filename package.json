@@ -1,7 +1,7 @@
 {
   "name": "wuwa-cycle-guide",
   "private": true,
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "명조(Wuthering Waves) 사용자 스펙·보유 현황 기반 사이클 가이드 및 인게임 투명 오버레이 HUD",
   "type": "module",
   "main": "electron/main.cjs",

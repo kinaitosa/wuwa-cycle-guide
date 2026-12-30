@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('wuwaOverlay', {
   loadPersistedStateSync: () => ipcRenderer.sendSync('wuwa:load-persisted-state-sync'),
   requestInitialState: () => ipcRenderer.invoke('wuwa:get-state'),
   getAppInfo: () => ipcRenderer.invoke('wuwa:get-app-info'),
+  relaunchAsAdmin: () => ipcRenderer.invoke('wuwa:relaunch-as-admin'),
   openUserDataFolder: () => ipcRenderer.invoke('wuwa:open-user-data-folder'),
   checkForUpdate: () => ipcRenderer.invoke('wuwa:check-update'),
   downloadAndApplyUpdate: (payload) =>
@@ -35,6 +36,8 @@ contextBridge.exposeInMainWorld('wuwaOverlay', {
   },
   updateHotkeys: (overlaySettings) =>
     ipcRenderer.invoke('wuwa:update-hotkeys', overlaySettings),
+  setKeyTrackerActive: (active, watchedKeys = []) =>
+    ipcRenderer.invoke('wuwa:set-key-tracker-active', active, watchedKeys),
   onStateSync: (cb) => {
     const listener = (_event, snap) => cb(snap);
     ipcRenderer.on('wuwa:state-updated', listener);

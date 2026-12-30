@@ -18,6 +18,11 @@ import {
   getActionChipClass,
 } from '../engine/actionFormatter';
 import {
+  getNextTrackerStepIndex,
+  orderTrackerSteps,
+  resolveActionRequirement,
+} from '../engine/actionTracker';
+import {
   computeRequiredOverlayMinBounds,
   type OverlayResizeMode,
 } from '../engine/overlayBounds';
@@ -36,6 +41,10 @@ interface OverlayHudProps {
   activeStepIndex: number;
   timerRunning: boolean;
   stepElapsedSec: number;
+  trackerActive?: boolean;
+  trackerStepIndex?: number;
+  trackerActionIndex?: number;
+  trackerHitCount?: number;
   isPreview?: boolean;
   fitTrigger?: number;
   onContentBoundsMeasure?: (
@@ -44,6 +53,7 @@ interface OverlayHudProps {
     fitHeightToMin?: boolean,
   ) => void;
   onTogglePhase?: () => void;
+  onToggleActionTracker?: () => void;
   onStepPrev?: () => void;
   onStepNext?: () => void;
   onToggleTimer?: () => void;
@@ -53,28 +63,21 @@ interface OverlayHudProps {
   onChangeHudOpacity?: (value: number) => void;
 }
 
-function orderSteps321(steps: ResolvedRotationStep[]): ResolvedRotationStep[] {
-  // Always keep 3 -> 2 -> 1 visual order if all 3 slots exist, otherwise preserve rotation order
-  const bySlot = new Map<number, ResolvedRotationStep>();
-  for (const s of steps) {
-    if (!bySlot.has(s.slot)) bySlot.set(s.slot, s);
-  }
-  if (bySlot.has(3) && bySlot.has(2) && bySlot.has(1) && steps.length === 3) {
-    return [bySlot.get(3)!, bySlot.get(2)!, bySlot.get(1)!];
-  }
-  return steps;
-}
-
 export function OverlayHud({
   rotation,
   settings,
   activeStepIndex,
   timerRunning,
   stepElapsedSec,
+  trackerActive = false,
+  trackerStepIndex = 0,
+  trackerActionIndex = 0,
+  trackerHitCount = 0,
   isPreview = false,
   fitTrigger = 0,
   onContentBoundsMeasure,
   onTogglePhase,
+  onToggleActionTracker,
   onStepPrev,
   onStepNext,
   onToggleTimer,
@@ -352,7 +355,8 @@ export function OverlayHud({
     rawSteps: ResolvedRotationStep[],
     isInteractiveBlock: boolean,
   ) => {
-    const steps = orderSteps321(rawSteps);
+    const starter = !showPhaseControls ? rotation.starterStep : undefined;
+    const steps = orderTrackerSteps(rawSteps, starter);
     const phaseLabel = phase === 'opening' ? '오프닝 (1사이클)' : '루프 (2사이클+)';
 
         if (layout === 'mini-line') {
@@ -485,10 +489,15 @@ export function OverlayHud({
           </div>
         )}
         {steps.map((step, idx) => {
-          const isCurrent =
-            isInteractiveBlock &&
-            progressMode !== 'static' &&
-            idx === activeStepIndex % steps.length;
+          const isTrackBlock = Boolean(
+            settings.actionTrackerEnabled && trackerActive && isInteractiveBlock,
+          );
+          const safeTrackStep = steps.length > 0 ? trackerStepIndex % steps.length : 0;
+          const isCurrent = isTrackBlock
+            ? idx === safeTrackStep
+            : isInteractiveBlock &&
+              progressMode !== 'static' &&
+              idx === activeStepIndex % steps.length;
           const res = RESONATOR_BY_NAME[step.resonator];
           const elMeta = res ? ELEMENT_META[res.element] : null;
           const pct =
@@ -498,18 +507,26 @@ export function OverlayHud({
           const topBadges = step.evaluation?.badges
             .filter((b) => b.tone === 'danger' || b.tone === 'warn' || b.tone === 'boost')
             .slice(0, 2);
+          const { nextStepIndex } = getNextTrackerStepIndex(idx, steps);
+          const nextStep = steps[nextStepIndex];
+          const hasStarterLead = Boolean(steps[0]?.isStarter);
+          const isQuickswap4Plus = !hasStarterLead && steps.length > 3;
 
           return (
             <div
-              key={`${phase}-${step.slot}-${idx}`}
+              key={`${phase}-${step.isStarter ? 'starter' : step.slot}-${idx}`}
               onClick={() => {
                     if (suppressNextClickRef.current) return;
                     if (isInteractiveBlock) onSelectStep?.(idx);
                   }}
               className={`rounded-xl px-2.5 py-1.5 border transition-all duration-150 ${
                 isCurrent
-                  ? 'bg-sky-500/18 border-sky-400/85 shadow-[0_0_16px_rgba(56,189,248,0.22)]'
-                  : 'border-slate-700/60'
+                  ? isTrackBlock
+                    ? 'bg-cyan-500/16 border-cyan-300/85 shadow-[0_0_18px_rgba(34,211,238,0.28)]'
+                    : 'bg-sky-500/18 border-sky-400/85 shadow-[0_0_16px_rgba(56,189,248,0.22)]'
+                  : step.isStarter
+                    ? 'border-amber-400/45'
+                    : 'border-slate-700/60'
               } ${!locked && isInteractiveBlock && progressMode !== 'static' ? 'cursor-pointer hover:border-slate-500' : ''}`}
               style={
                 isCurrent
@@ -518,18 +535,30 @@ export function OverlayHud({
               }
             >
               <div className="flex items-center gap-2.5">
-                {/* Column 1: 슬롯 번호 (퀵스왑 4스텝 이상이면 순번 함께 표시) */}
+                {/* Column 1: 슬롯 번호 (3번 시작 사이클은 '시작 3', 퀵스왑 4스텝+는 순번 표기) */}
                 <div
                   className={`shrink-0 ${
-                    steps.length > 3 ? 'w-[66px]' : 'w-[54px]'
+                    isQuickswap4Plus ? 'w-[66px]' : 'w-[56px]'
                   } text-center py-1 rounded-lg border font-display text-xs font-bold leading-none`}
-                  style={{
-                    color: elMeta?.color ?? '#e2e8f0',
-                    borderColor: elMeta?.border ?? 'rgba(148,163,184,0.35)',
-                    backgroundColor: elMeta?.bg ?? 'rgba(30,41,59,0.65)',
-                  }}
+                  style={
+                    step.isStarter
+                      ? {
+                          color: '#fde68a',
+                          borderColor: 'rgba(251, 191, 36, 0.6)',
+                          backgroundColor: 'rgba(245, 158, 11, 0.18)',
+                        }
+                      : {
+                          color: elMeta?.color ?? '#e2e8f0',
+                          borderColor: elMeta?.border ?? 'rgba(148,163,184,0.35)',
+                          backgroundColor: elMeta?.bg ?? 'rgba(30,41,59,0.65)',
+                        }
+                  }
                 >
-                  {steps.length > 3 ? `#${idx + 1} · S${step.slot}` : `슬롯 ${step.slot}`}
+                  {step.isStarter
+                    ? `시작 ${step.slot}`
+                    : isQuickswap4Plus
+                      ? `#${idx + 1} · S${step.slot}`
+                      : `슬롯 ${step.slot}`}
                 </div>
 
                 {/* Column 2: 초상화 (+ 옵션 이름) */}
@@ -548,18 +577,50 @@ export function OverlayHud({
 
                 {/* Column 3: 액션키 배치 */}
                 <div className="flex-1 min-w-0 flex flex-wrap items-center gap-1">
-                  {step.actions.map((act, aIdx) => (
-                    <span key={aIdx} className="inline-flex items-center gap-1">
-                      <span
-                        className={`px-2 py-0.5 rounded-md text-xs border leading-snug whitespace-nowrap ${getActionChipClass(act)}`}
-                      >
-                        {fmt(act)}
+                  {step.actions.map((act, aIdx) => {
+                    const isTargetAction =
+                      isTrackBlock && idx === safeTrackStep && aIdx === trackerActionIndex;
+                    const isDoneAction =
+                      isTrackBlock &&
+                      ((step.isStarter && safeTrackStep > 0) ||
+                        (!step.isStarter &&
+                          ((!hasStarterLead && idx < safeTrackStep) ||
+                            (hasStarterLead && idx > 0 && idx < safeTrackStep && safeTrackStep > 0) ||
+                            (idx === safeTrackStep && aIdx < trackerActionIndex))) ||
+                        (step.isStarter && safeTrackStep === 0 && aIdx < trackerActionIndex));
+                    const req = isTargetAction
+                      ? resolveActionRequirement(act, step, nextStep, keyBindings)
+                      : null;
+                    return (
+                      <span key={aIdx} className="inline-flex items-center gap-1">
+                        <span
+                          className={`relative inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs border leading-snug whitespace-nowrap transition-all duration-150 ${getActionChipClass(act)} ${
+                            isTargetAction
+                              ? 'ring-2 ring-cyan-300 border-cyan-200 shadow-[0_0_16px_rgba(34,211,238,0.82)] scale-[1.06] z-10'
+                              : isDoneAction
+                                ? 'opacity-35'
+                                : ''
+                          }`}
+                        >
+                          <span>{fmt(act)}</span>
+                          {isTargetAction && req && (
+                            <span className="font-display text-[10px] font-bold px-1 rounded bg-cyan-400/25 text-cyan-100 border border-cyan-300/60">
+                              {req.requiredCount > 1
+                                ? `${trackerHitCount}/${req.requiredCount}`
+                                : req.requiresHold
+                                  ? '꾹'
+                                  : req.autoSkipNextIntro
+                                    ? req.badgeHint
+                                    : '▶'}
+                            </span>
+                          )}
+                        </span>
+                        {aIdx < step.actions.length - 1 && (
+                          <span className="text-slate-400/90 text-[11px] select-none" aria-hidden="true">→</span>
+                        )}
                       </span>
-                      {aIdx < step.actions.length - 1 && (
-                        <span className="text-slate-400/90 text-[11px] select-none" aria-hidden="true">→</span>
-                      )}
-                    </span>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {/* Optional Timer indicator */}
@@ -669,6 +730,30 @@ export function OverlayHud({
                     오프닝 + 루프 동시
                   </span>
                 ))}
+              {settings.actionTrackerEnabled && (
+                <button
+                  type="button"
+                  onClick={onToggleActionTracker}
+                  aria-pressed={trackerActive}
+                  className={`no-drag inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-display font-semibold border shrink-0 cursor-pointer transition-colors duration-150 ${
+                    trackerActive
+                      ? 'bg-cyan-500/25 text-cyan-100 border-cyan-300/75 shadow-[0_0_10px_rgba(34,211,238,0.35)]'
+                      : 'bg-slate-800/85 text-slate-300 border-slate-600/70 hover:text-cyan-200'
+                  }`}
+                  title={`단축키 [${hotkeys.toggleActionTracker || 'Alt+X'}]로 세부 진행 체크 시작/중지 (BETA)`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      trackerActive ? 'bg-cyan-300 animate-pulse' : 'bg-slate-500'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {trackerActive ? '체크 중' : '세부 체크'}
+                  <span className="text-[9px] opacity-80">
+                    [{hotkeys.toggleActionTracker || 'Alt+X'}]
+                  </span>
+                </button>
+              )}
             </div>
 
             <div className="no-drag flex items-center gap-1.5 shrink-0">

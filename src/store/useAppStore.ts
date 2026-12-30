@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import { RESONATORS, RESONATOR_BY_NAME, ROTATIONS_DB } from '../data';
 import {
+  processTrackerKeyInput,
+  stepTrackerManually,
+  type KeyInputSignal,
+} from '../engine/actionTracker';
+import {
   createDefaultSpec,
   normalizeEchoSetName,
   normalizeWeaponName,
@@ -20,6 +25,7 @@ import type {
   PartyRotation,
   PhaseDisplayMode,
   ProgressMode,
+  ResolvedRotationStep,
   UserResonatorSpec,
 } from '../types/domain';
 import { DEFAULT_KEY_BINDINGS } from '../engine/actionFormatter';
@@ -50,6 +56,7 @@ export const DEFAULT_OVERLAY_SETTINGS: OverlaySettings = {
   phaseDisplayMode: 'toggle',
   activePhase: 'loop',
   progressMode: 'static',
+  actionTrackerEnabled: false,
   actionDisplayMode: 'keybind',
   keyBindings: { ...DEFAULT_KEY_BINDINGS },
   opacity: 0.88,
@@ -71,6 +78,7 @@ export const DEFAULT_OVERLAY_SETTINGS: OverlaySettings = {
     togglePhase: '5',
     toggleVisible: 'Alt+Q',
     toggleLock: 'Alt+L',
+    toggleActionTracker: 'Alt+X',
     nextStep: 'Alt+D',
     prevStep: 'Alt+A',
     toggleTimer: 'Alt+S',
@@ -203,6 +211,10 @@ export interface AppState {
   activeStepIndex: number;
   timerRunning: boolean;
   stepElapsedSec: number;
+  trackerActive: boolean;
+  trackerStepIndex: number;
+  trackerActionIndex: number;
+  trackerHitCount: number;
 
   // Actions
   setResonatorSpec: (name: string, patch: Partial<UserResonatorSpec>) => void;
@@ -240,6 +252,15 @@ export interface AppState {
   toggleTimer: () => void;
   tickTimer: (deltaSec: number, stepDurations: number[]) => void;
   resetPlayback: () => void;
+  setTrackerActive: (active: boolean) => void;
+  toggleActionTracker: () => void;
+  resetActionTracker: () => void;
+  applyTrackerKeySignal: (
+    signal: KeyInputSignal,
+    orderedSteps: ResolvedRotationStep[],
+    hasDistinctOpening: boolean,
+  ) => void;
+  stepTrackerManual: (delta: 1 | -1, orderedSteps: ResolvedRotationStep[]) => void;
 
   // Sync / Backup
   hydrateSnapshot: (snapshot: Partial<PersistedSnapshot>) => void;
@@ -321,6 +342,9 @@ function buildHydratedState(): PersistedSnapshot {
       hotkeys: {
         ...DEFAULT_OVERLAY_SETTINGS.hotkeys,
         ...(saved?.overlay?.hotkeys ?? {}),
+        ...(saved?.overlay?.hotkeys?.toggleActionTracker === 'Alt+G'
+          ? { toggleActionTracker: 'Alt+X' }
+          : {}),
       },
     },
   };
@@ -366,6 +390,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   activeStepIndex: 0,
   timerRunning: false,
   stepElapsedSec: 0,
+  trackerActive: false,
+  trackerStepIndex: 0,
+  trackerActionIndex: 0,
+  trackerHitCount: 0,
 
   setResonatorSpec: (name, patch) => {
     set((state) => {
@@ -698,7 +726,92 @@ export const useAppStore = create<AppState>((set, get) => ({
       activeStepIndex: 0,
       stepElapsedSec: 0,
       timerRunning: false,
+      trackerStepIndex: 0,
+      trackerActionIndex: 0,
+      trackerHitCount: 0,
     }),
+
+  setTrackerActive: (active) =>
+    set((state) => {
+      if (state.trackerActive === active) return state;
+      return {
+        trackerActive: active,
+        trackerStepIndex: 0,
+        trackerActionIndex: 0,
+        trackerHitCount: 0,
+      };
+    }),
+
+  toggleActionTracker: () =>
+    set((state) => {
+      if (!state.overlay.actionTrackerEnabled) {
+        return { trackerActive: false };
+      }
+      const next = !state.trackerActive;
+      return {
+        trackerActive: next,
+        trackerStepIndex: 0,
+        trackerActionIndex: 0,
+        trackerHitCount: 0,
+      };
+    }),
+
+  resetActionTracker: () =>
+    set({
+      trackerStepIndex: 0,
+      trackerActionIndex: 0,
+      trackerHitCount: 0,
+    }),
+
+  applyTrackerKeySignal: (signal, orderedSteps, hasDistinctOpening) => {
+    const state = get();
+    if (!state.overlay.actionTrackerEnabled || !state.trackerActive) return;
+    const res = processTrackerKeyInput(
+      {
+        stepIndex: state.trackerStepIndex,
+        actionIndex: state.trackerActionIndex,
+        hitCount: state.trackerHitCount,
+      },
+      signal,
+      orderedSteps,
+      state.overlay.keyBindings,
+    );
+    if (!res.matched) return;
+    if (res.completedCycle && hasDistinctOpening && state.overlay.activePhase === 'opening') {
+      set({
+        overlay: { ...state.overlay, activePhase: 'loop' },
+        trackerStepIndex: 0,
+        trackerActionIndex: 0,
+        trackerHitCount: 0,
+      });
+      persistState(get());
+      return;
+    }
+    set({
+      trackerStepIndex: res.nextState.stepIndex,
+      trackerActionIndex: res.nextState.actionIndex,
+      trackerHitCount: res.nextState.hitCount,
+    });
+  },
+
+  stepTrackerManual: (delta, orderedSteps) => {
+    const state = get();
+    if (!state.overlay.actionTrackerEnabled || !state.trackerActive) return;
+    const next = stepTrackerManually(
+      {
+        stepIndex: state.trackerStepIndex,
+        actionIndex: state.trackerActionIndex,
+        hitCount: state.trackerHitCount,
+      },
+      delta,
+      orderedSteps,
+    );
+    set({
+      trackerStepIndex: next.stepIndex,
+      trackerActionIndex: next.actionIndex,
+      trackerHitCount: next.hitCount,
+    });
+  },
 
   hydrateSnapshot: (snapshot) => {
     set((state) => {

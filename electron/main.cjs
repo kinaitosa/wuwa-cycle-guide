@@ -30,12 +30,29 @@ let currentOverlaySettings = {
     togglePhase: '5',
     toggleVisible: 'Alt+Q',
     toggleLock: 'Alt+L',
+    toggleActionTracker: 'Alt+X',
     nextStep: 'Alt+D',
     prevStep: 'Alt+A',
     toggleTimer: 'Alt+S',
     resetCycle: 'Alt+R',
   },
 };
+let keyTrackerProc = null;
+let keyTrackerWatchedSig = '';
+let currentTrackerActive = false;
+let cachedIsElevated = null;
+
+function isRunningElevated() {
+  if (cachedIsElevated !== null) return cachedIsElevated;
+  try {
+    const { execFileSync } = require('node:child_process');
+    execFileSync('net.exe', ['session'], { stdio: 'ignore', windowsHide: true, timeout: 2000 });
+    cachedIsElevated = true;
+  } catch {
+    cachedIsElevated = false;
+  }
+  return cachedIsElevated;
+}
 
 function getBoundsFilePath() {
   return path.join(app.getPath('userData'), 'overlay-bounds.json');
@@ -355,11 +372,27 @@ function createMainWindow() {
   });
 }
 
+let hotkeyRegisterTimer = null;
+
+function scheduleRegisterGlobalHotkeys() {
+  if (hotkeyRegisterTimer) {
+    clearTimeout(hotkeyRegisterTimer);
+  }
+  hotkeyRegisterTimer = setTimeout(() => {
+    hotkeyRegisterTimer = null;
+    try {
+      registerGlobalHotkeys();
+    } catch {
+      // ignore shortcut re-registration error
+    }
+  }, 40);
+}
+
 function createOrShowOverlay() {
   if (overlayWindow && !overlayWindow.isDestroyed()) {
     overlayWindow.showInactive();
     overlayWindow.setAlwaysOnTop(true, 'screen-saver');
-    registerGlobalHotkeys();
+    scheduleRegisterGlobalHotkeys();
     broadcastCommand({ type: 'visibility-changed', visible: true });
     return;
   }
@@ -421,20 +454,26 @@ function createOrShowOverlay() {
   });
 
   overlayWindow.on('closed', () => {
+    currentTrackerActive = false;
+    stopKeyTrackerWorker();
     overlayWindow = null;
-    registerGlobalHotkeys();
+    scheduleRegisterGlobalHotkeys();
+    broadcastCommand({ type: 'tracker-state-changed', active: false });
     broadcastCommand({ type: 'visibility-changed', visible: false });
   });
 
-  registerGlobalHotkeys();
+  scheduleRegisterGlobalHotkeys();
   broadcastCommand({ type: 'visibility-changed', visible: true });
 }
 
 function hideOverlay() {
+  currentTrackerActive = false;
+  stopKeyTrackerWorker();
   if (overlayWindow && !overlayWindow.isDestroyed()) {
     overlayWindow.hide();
   }
-  registerGlobalHotkeys();
+  scheduleRegisterGlobalHotkeys();
+  broadcastCommand({ type: 'tracker-state-changed', active: false });
   broadcastCommand({ type: 'visibility-changed', visible: false });
 }
 
@@ -459,7 +498,13 @@ function registerGlobalHotkeys() {
   const bind = (acc, fn) => {
     if (!acc || typeof acc !== 'string' || !acc.trim()) return;
     try {
-      const ok = globalShortcut.register(acc.trim(), fn);
+      const ok = globalShortcut.register(acc.trim(), () => {
+        try {
+          fn();
+        } catch {
+          // prevent uncaught exception dialog inside global shortcut callback
+        }
+      });
       if (!ok) failed.push(acc);
     } catch {
       failed.push(acc);
@@ -477,6 +522,20 @@ function registerGlobalHotkeys() {
   bind(hk.toggleLock, () => {
     if (overlayWindow && !overlayWindow.isDestroyed()) {
       applyOverlayLock(!currentOverlayLocked);
+    }
+  });
+
+  bind(hk.toggleActionTracker || 'Alt+X', () => {
+    if (isOverlayCurrentlyVisible()) {
+      const next = !currentTrackerActive;
+      currentTrackerActive = next;
+      if (next) {
+        const kb = currentOverlaySettings.keyBindings || {};
+        startKeyTrackerWorker(['1', '2', '3', kb.skill || 'E', kb.liberation || 'R', kb.echo || 'Q', kb.tuneBreak || 'F']);
+      } else {
+        stopKeyTrackerWorker();
+      }
+      broadcastCommand({ type: 'tracker-state-changed', active: next });
     }
   });
 
@@ -741,9 +800,65 @@ ipcMain.handle('wuwa:get-app-info', () => {
     isPackaged: app.isPackaged,
     isPortableRuntime: portable.isPortableRuntime,
     portableExePath: portable.portableExePath,
+    isElevated: isRunningElevated(),
     userDataPath: app.getPath('userData'),
     repoUrl: GITHUB_REPO_URL,
   };
+});
+
+ipcMain.handle('wuwa:relaunch-as-admin', async () => {
+  try {
+    if (latestSnapshot) {
+      savePersistedUserState(latestSnapshot, Date.now());
+    }
+    const portable = getPortableExeInfo();
+    const targetExe =
+      portable.isPortableRuntime && portable.portableExePath
+        ? portable.portableExePath
+        : process.execPath;
+    const args =
+      portable.isPortableRuntime && portable.portableExePath
+        ? []
+        : app.isPackaged
+          ? []
+          : [app.getAppPath()];
+
+    const psEscape = (s) => String(s).replace(/'/g, "''");
+    const argClause =
+      args.length > 0
+        ? ` -ArgumentList @(${args.map((a) => `'${psEscape(a)}'`).join(', ')})`
+        : '';
+    const psScript = `Start-Process -FilePath '${psEscape(targetExe)}'${argClause} -WorkingDirectory '${psEscape(path.dirname(targetExe))}' -Verb RunAs`;
+    const encoded = Buffer.from(psScript, 'utf16le').toString('base64');
+
+    await new Promise((resolve, reject) => {
+      execFile(
+        'powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded],
+        { windowsHide: true, timeout: 20000 },
+        (err, _out, stderr) => {
+          if (err) reject(new Error(stderr || err.message));
+          else resolve();
+        },
+      );
+    });
+
+    setTimeout(() => {
+      stopKeyTrackerWorker();
+      if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.close();
+      app.quit();
+      setTimeout(() => app.exit(0), 500);
+    }, 250);
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : '관리자 권한 승격이 취소되었거나 실행에 실패했습니다.',
+    };
+  }
 });
 
 ipcMain.handle('wuwa:open-user-data-folder', async () => {
@@ -1078,6 +1193,147 @@ ipcMain.handle('wuwa:launch-downloaded-update', async (_event, filePath, openFol
   return true;
 });
 
+function stopKeyTrackerWorker() {
+  keyTrackerWatchedSig = '';
+  if (keyTrackerProc) {
+    try {
+      keyTrackerProc.kill();
+    } catch {
+      // ignore
+    }
+    keyTrackerProc = null;
+  }
+}
+
+function startKeyTrackerWorker(watchedKeys) {
+  const safeKeys = Array.from(
+    new Set(
+      (Array.isArray(watchedKeys) ? watchedKeys : ['1', '2', '3', 'E', 'R', 'Q', 'F'])
+        .map((k) => String(k || '').trim().toUpperCase())
+        .filter((k) => /^[A-Z0-9]$/.test(k)),
+    ),
+  );
+  for (const base of ['1', '2', '3']) {
+    if (!safeKeys.includes(base)) safeKeys.push(base);
+  }
+  const sig = safeKeys.slice().sort().join(',');
+  if (keyTrackerProc && !keyTrackerProc.killed && keyTrackerWatchedSig === sig) {
+    return true;
+  }
+  stopKeyTrackerWorker();
+  keyTrackerWatchedSig = sig;
+
+  // Windows 읽기 전용 GetAsyncKeyState 경량 폴링 (후킹·메모리 읽기·입력 가로채기 없음)
+  const keyMapEntries = [
+    `new object[]{"LMB", 0x01}`,
+    `new object[]{"RMB", 0x02}`,
+    `new object[]{"SHIFT", 0x10}`,
+    `new object[]{"SPACE", 0x20}`,
+    ...safeKeys.map((k) => `new object[]{"${k}", ${k.charCodeAt(0)}}`),
+  ].join(', ');
+
+  const csSource = `
+using System;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Threading;
+public static class WuWaKeyPoller {
+  [DllImport("user32.dll")]
+  private static extern short GetAsyncKeyState(int vKey);
+  public static void Run() {
+    var keys = new object[][] { ${keyMapEntries} };
+    bool[] wasDown = new bool[keys.Length];
+    bool[] holdSent = new bool[keys.Length];
+    long[] downAt = new long[keys.Length];
+    long[] lastPressAt = new long[keys.Length];
+    var sw = Stopwatch.StartNew();
+    for (int i = 0; i < keys.Length; i++) {
+      int vk = (int)keys[i][1];
+      wasDown[i] = (GetAsyncKeyState(vk) & 0x8000) != 0;
+    }
+    while (true) {
+      long now = sw.ElapsedMilliseconds;
+      for (int i = 0; i < keys.Length; i++) {
+        string code = (string)keys[i][0];
+        int vk = (int)keys[i][1];
+        bool isDown = (GetAsyncKeyState(vk) & 0x8000) != 0;
+        if (isDown && !wasDown[i]) {
+          if (now - lastPressAt[i] >= 55) {
+            Console.WriteLine("PRESS:" + code);
+            Console.Out.Flush();
+            lastPressAt[i] = now;
+          }
+          downAt[i] = now;
+          holdSent[i] = false;
+        } else if (isDown && wasDown[i] && !holdSent[i]) {
+          if (now - downAt[i] >= 280) {
+            Console.WriteLine("HOLD:" + code);
+            Console.Out.Flush();
+            holdSent[i] = true;
+          }
+        }
+        wasDown[i] = isDown;
+      }
+      Thread.Sleep(22);
+    }
+  }
+}
+`;
+
+  const psCmd = `$code = @'\n${csSource}\n'@\nAdd-Type -TypeDefinition $code -Language CSharp\n[WuWaKeyPoller]::Run()`;
+  const encodedPs = Buffer.from(psCmd, 'utf16le').toString('base64');
+  try {
+    const proc = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', encodedPs],
+      {
+        stdio: ['ignore', 'pipe', 'ignore'],
+        windowsHide: true,
+      },
+    );
+    keyTrackerProc = proc;
+    let buf = '';
+    proc.stdout.on('data', (chunk) => {
+      buf += chunk.toString('utf-8');
+      const lines = buf.split(/\r?\n/);
+      buf = lines.pop() || '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('PRESS:')) {
+          broadcastCommand({ type: 'tracker-key', code: trimmed.slice(6), kind: 'press' });
+        } else if (trimmed.startsWith('HOLD:')) {
+          broadcastCommand({ type: 'tracker-key', code: trimmed.slice(5), kind: 'hold' });
+        }
+      }
+    });
+    proc.on('exit', () => {
+      if (keyTrackerProc === proc) {
+        keyTrackerProc = null;
+        keyTrackerWatchedSig = '';
+      }
+    });
+    return true;
+  } catch {
+    keyTrackerProc = null;
+    keyTrackerWatchedSig = '';
+    return false;
+  }
+}
+
+ipcMain.handle('wuwa:set-key-tracker-active', (_event, active, watchedKeys) => {
+  const nextActive = Boolean(active);
+  const changed = currentTrackerActive !== nextActive;
+  currentTrackerActive = nextActive;
+  if (changed) {
+    broadcastCommand({ type: 'tracker-state-changed', active: currentTrackerActive });
+  }
+  if (currentTrackerActive) {
+    return startKeyTrackerWorker(watchedKeys);
+  }
+  stopKeyTrackerWorker();
+  return true;
+});
+
 ipcMain.handle('wuwa:update-hotkeys', (_event, overlaySettings) => {
   if (overlaySettings) {
     currentOverlaySettings = {
@@ -1271,6 +1527,7 @@ if (!gotTheLock) {
 }
 
 app.on('will-quit', () => {
+  stopKeyTrackerWorker();
   globalShortcut.unregisterAll();
 });
 

@@ -6,6 +6,9 @@ export type OverlayCommand =
   | { type: 'prev-step' }
   | { type: 'toggle-timer' }
   | { type: 'reset-cycle' }
+  | { type: 'toggle-action-tracker' }
+  | { type: 'tracker-state-changed'; active: boolean }
+  | { type: 'tracker-key'; code: string; kind: 'press' | 'hold' }
   | { type: 'lock-changed'; locked: boolean }
   | { type: 'visibility-changed'; visible: boolean }
   | { type: 'bounds-changed'; width: number; height: number }
@@ -17,6 +20,7 @@ export interface AppRuntimeInfo {
   isPackaged: boolean;
   isPortableRuntime: boolean;
   portableExePath: string | null;
+  isElevated?: boolean;
   userDataPath: string;
   repoUrl: string;
 }
@@ -82,6 +86,7 @@ export interface WuWaOverlayAPI {
   loadPersistedStateSync: () => { savedAt: number; snapshot: Partial<PersistedSnapshot> } | null;
   requestInitialState: () => Promise<PersistedSnapshot | null>;
   getAppInfo: () => Promise<AppRuntimeInfo>;
+  relaunchAsAdmin: () => Promise<{ ok: boolean; error?: string }>;
   openUserDataFolder: () => Promise<boolean>;
   checkForUpdate: () => Promise<UpdateCheckResult>;
   downloadAndApplyUpdate: (payload: {
@@ -94,6 +99,7 @@ export interface WuWaOverlayAPI {
   launchDownloadedUpdate: (filePath: string, openFolderOnly?: boolean) => Promise<boolean>;
   onUpdateProgress: (cb: (progress: UpdateProgressEvent) => void) => () => void;
   updateHotkeys: (overlay: OverlaySettings) => Promise<{ ok: boolean; failed: string[] }>;
+  setKeyTrackerActive: (active: boolean, watchedKeys?: string[]) => Promise<boolean>;
   onStateSync: (cb: (snapshot: PersistedSnapshot) => void) => () => void;
   onOverlayCommand: (cb: (cmd: OverlayCommand) => void) => () => void;
   saveProfileDialog: (jsonText: string) => Promise<{ saved: boolean; filePath: string | null }>;

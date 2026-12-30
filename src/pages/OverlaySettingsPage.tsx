@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   Download,
@@ -6,6 +6,7 @@ import {
   Keyboard,
   Monitor,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
   Sliders,
   Upload,
@@ -60,8 +61,13 @@ const HOTKEY_FIELDS: Array<{ key: keyof OverlayHotkeys; label: string; hint: str
   { key: 'togglePhase', label: '오프닝 ↔ 루프 전환', hint: '기본 5 (오버레이 표시 시에만 등록)' },
   { key: 'toggleVisible', label: '오버레이 표시 / 숨김', hint: '기본 Alt+Q' },
   { key: 'toggleLock', label: '클릭 투과 잠금 / 배치·리사이즈', hint: '기본 Alt+L' },
-  { key: 'nextStep', label: '다음 스텝 이동', hint: '기본 Alt+D' },
-  { key: 'prevStep', label: '이전 스텝 이동', hint: '기본 Alt+A' },
+  {
+    key: 'toggleActionTracker',
+    label: '세부 진행 체크 시작 / 중지 (BETA)',
+    hint: '기본 Alt+X · 첫 액션에 발광 테두리 표시',
+  },
+  { key: 'nextStep', label: '다음 스텝 / 액션 스킵', hint: '기본 Alt+D' },
+  { key: 'prevStep', label: '이전 스텝 / 액션 복귀', hint: '기본 Alt+A' },
   { key: 'toggleTimer', label: '타이머 시작 / 일시정지', hint: '기본 Alt+S' },
   { key: 'resetCycle', label: '1번 스텝 리셋', hint: '기본 Alt+R' },
 ];
@@ -94,6 +100,13 @@ export function OverlaySettingsPage() {
   } = useAppStore();
 
   const [statusMsg, setStatusMsg] = useState<string>('');
+  const [isElevated, setIsElevated] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    window.wuwaOverlay?.getAppInfo?.().then((info) => {
+      setIsElevated(Boolean(info.isElevated));
+    }).catch(() => {});
+  }, []);
 
   const partyGroups = useMemo(() => buildPartyGroups(PARTIES), []);
   const resolved = useMemo(
@@ -289,6 +302,76 @@ export function OverlaySettingsPage() {
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* BETA: 세부 진행 체크 (키 입력 연동) */}
+          <div className="p-3 rounded-xl bg-slate-900/80 border border-cyan-500/35 space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-cyan-200">
+                  세부 진행 체크 (키 입력 연동)
+                </span>
+                <span className="font-display text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/50">
+                  BETA
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-pressed={Boolean(overlay.actionTrackerEnabled)}
+                onClick={() =>
+                  updateOverlay({ actionTrackerEnabled: !overlay.actionTrackerEnabled })
+                }
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border cursor-pointer transition-colors duration-150 ${
+                  overlay.actionTrackerEnabled
+                    ? 'bg-cyan-500/25 text-cyan-100 border-cyan-300/75 shadow-[0_0_12px_rgba(34,211,238,0.25)]'
+                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-cyan-400/50'
+                }`}
+              >
+                <span>기능 활성화 (BETA)</span>
+                <span className="font-display text-[10px]">
+                  {overlay.actionTrackerEnabled ? 'ON' : 'OFF'}
+                </span>
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              활성화 후 오버레이가 표시된 상태에서 시작 단축키(
+              <strong className="font-display text-cyan-200">
+                {overlay.hotkeys.toggleActionTracker || 'Alt+X'}
+              </strong>
+              )를 누르면 현재 눌러야 할 액션에 발광 테두리가 표시됩니다. 표기된 횟수대로 클릭(예:{' '}
+              <span className="text-slate-200">평3 = 좌클릭 3회</span>), 홀드(
+              <span className="text-slate-200">평꾹·강공 = 0.28초+ 길게 누르기</span>), 스킬·해방·에코(Q↔R 연동),{' '}
+              <span className="text-slate-200">반주→슬롯키(1/2/3) 1회로 다음 변주 자동 통과</span>를 지원하며 게임 입력을 가로채지 않는 읽기 전용 방식으로 동작합니다.
+            </p>
+            {window.wuwaOverlay?.isElectron && (
+              <div className="pt-1.5 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
+                {isElevated ? (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-300 font-medium">
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    관리자 권한 실행 중 — 관리자 권한 게임(명조) 위에서도 키 인식 가능
+                  </span>
+                ) : (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-amber-200/90">
+                      <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      명조가 관리자 권한으로 실행 중이면 본 앱도 관리자 권한이어야 인게임 키가 인식됩니다 (Windows UIPI).
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await window.wuwaOverlay?.relaunchAsAdmin?.();
+                        if (res && !res.ok && res.error) {
+                          setStatusMsg(`관리자 권한 재실행 실패: ${res.error}`);
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/55 cursor-pointer whitespace-nowrap transition-colors"
+                    >
+                      관리자 권한으로 재실행
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Size, Scale, Opacity */}

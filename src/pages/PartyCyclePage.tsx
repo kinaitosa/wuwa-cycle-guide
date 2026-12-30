@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   CheckCircle2,
@@ -10,6 +10,7 @@ import {
   PlusCircle,
   Repeat,
   Save,
+  ShieldAlert,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -17,6 +18,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { PARTIES, RESONATORS, ROTATIONS_DB } from '../data';
+import { getWatchedBindingKeys } from '../engine/actionTracker';
 import { pickAutoOwnedParty } from '../engine/autoPartyBuilder';
 import {
   type PartySortMode,
@@ -64,6 +66,10 @@ export function PartyCyclePage({
     activeStepIndex,
     timerRunning,
     stepElapsedSec,
+    trackerActive,
+    trackerStepIndex,
+    trackerActionIndex,
+    trackerHitCount,
     selectRotation,
     selectPartyGroup,
     setGroupSlotMember,
@@ -78,6 +84,7 @@ export function PartyCyclePage({
     swapLiberationAndEchoKeys,
     toggleActivePhase,
     toggleDisplayOption,
+    toggleActionTracker,
     stepNext,
     stepPrev,
     toggleTimer,
@@ -92,6 +99,24 @@ export function PartyCyclePage({
   const [autoPickNote, setAutoPickNote] = useState<string>('');
   const [recentAutoSigs, setRecentAutoSigs] = useState<string[]>([]);
   const [search, setSearch] = useState('');
+  const [isElevated, setIsElevated] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    window.wuwaOverlay?.getAppInfo?.().then((info) => {
+      setIsElevated(Boolean(info.isElevated));
+    }).catch(() => {});
+  }, []);
+
+  const handleToggleTrackerSynced = () => {
+    if (!overlay.actionTrackerEnabled) return;
+    const next = !trackerActive;
+    toggleActionTracker();
+    if (window.wuwaOverlay?.setKeyTrackerActive) {
+      window.wuwaOverlay
+        .setKeyTrackerActive(next, getWatchedBindingKeys(overlay.keyBindings))
+        .catch(() => {});
+    }
+  };
 
   const ownedResonators = useMemo(
     () => RESONATORS.filter((r) => specs[r.name]?.owned),
@@ -1101,6 +1126,52 @@ export function PartyCyclePage({
 
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-slate-400 mr-0.5">참고사항:</span>
+              <button
+                type="button"
+                aria-pressed={Boolean(overlay.actionTrackerEnabled)}
+                onClick={() =>
+                  updateOverlay({ actionTrackerEnabled: !overlay.actionTrackerEnabled })
+                }
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+                  overlay.actionTrackerEnabled
+                    ? 'bg-cyan-500/20 text-cyan-100 border-cyan-400/65 font-semibold'
+                    : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-cyan-200 hover:border-cyan-500/50'
+                }`}
+                title={`사이클 시작 키(${overlay.hotkeys.toggleActionTracker || 'Alt+X'})로 다음 눌러야 할 액션에 발광 테두리를 표시하고 키 입력 시 자동 진행합니다 (BETA)`}
+              >
+                <span>세부 진행 체크</span>
+                <span className="font-display text-[9px] font-bold px-1 rounded bg-amber-500/25 text-amber-200 border border-amber-400/50">
+                  BETA
+                </span>
+                <span>{overlay.actionTrackerEnabled ? 'ON' : 'OFF'}</span>
+              </button>
+              {overlay.actionTrackerEnabled && (
+                <button
+                  type="button"
+                  aria-pressed={trackerActive}
+                  onClick={handleToggleTrackerSynced}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+                    trackerActive
+                      ? 'bg-cyan-500 text-slate-950 border-cyan-300 font-bold'
+                      : 'bg-slate-800 text-cyan-200 border-cyan-500/45 hover:bg-slate-700'
+                  }`}
+                >
+                  {trackerActive
+                    ? `진행 중지 (${overlay.hotkeys.toggleActionTracker || 'Alt+X'})`
+                    : `체크 시작 (${overlay.hotkeys.toggleActionTracker || 'Alt+X'})`}
+                </button>
+              )}
+              {overlay.actionTrackerEnabled && window.wuwaOverlay?.isElectron && isElevated === false && (
+                <button
+                  type="button"
+                  onClick={() => window.wuwaOverlay?.relaunchAsAdmin?.()}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-amber-500/18 hover:bg-amber-500/28 text-amber-200 border-amber-400/55 whitespace-nowrap cursor-pointer transition-colors duration-150"
+                  title="명조가 관리자 권한으로 실행 중일 때는 Windows 보안(UIPI)상 본 앱도 관리자 권한으로 실행해야 인게임 키가 인식됩니다."
+                >
+                  <ShieldAlert className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  관리자 권한으로 재실행
+                </button>
+              )}
               {TOGGLE_LABELS.map(({ key, label }) => {
                 const on = overlay.displayToggles[key];
                 return (
@@ -1201,8 +1272,13 @@ export function PartyCyclePage({
               activeStepIndex={activeStepIndex}
               timerRunning={timerRunning}
               stepElapsedSec={stepElapsedSec}
+              trackerActive={trackerActive}
+              trackerStepIndex={trackerStepIndex}
+              trackerActionIndex={trackerActionIndex}
+              trackerHitCount={trackerHitCount}
               isPreview
               onTogglePhase={toggleActivePhase}
+              onToggleActionTracker={handleToggleTrackerSynced}
               onStepPrev={() => stepPrev(activeStepsCount)}
               onStepNext={() => stepNext(activeStepsCount)}
               onToggleTimer={toggleTimer}
