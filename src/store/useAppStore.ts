@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { RECOMMENDED_MAIN_ECHO_BY_SET, RESONATORS, RESONATOR_BY_NAME, ROTATIONS_DB } from '../data';
+import { RESONATORS, RESONATOR_BY_NAME, ROTATIONS_DB } from '../data';
 import {
   createDefaultSpec,
   normalizeEchoSetName,
@@ -82,6 +82,12 @@ function buildInitialSpecs(): Record<string, UserResonatorSpec> {
   const map: Record<string, UserResonatorSpec> = {};
   for (const r of RESONATORS) {
     const base = createDefaultSpec(r);
+    if (!r.ijalki) {
+      const autoEr = computeSpecErBreakdown(base).total;
+      if (autoEr > base.erPercent) {
+        base.erPercent = autoEr;
+      }
+    }
     if (STARTER_OWNED.has(r.name)) {
       base.owned = true;
     }
@@ -102,7 +108,8 @@ export function syncCustomMembersWithOwned(
   if (ownedList.length === 0) return current;
 
   const isMain = (name: string) => {
-    const pos = RESONATORS.find((r) => r.name === name)?.ijalki?.position ?? '';
+    const res = RESONATORS.find((r) => r.name === name);
+    const pos = res?.ijalki?.position ?? res?.namuwikiGuide?.position ?? '';
     return pos.includes('메인');
   };
 
@@ -144,6 +151,7 @@ export function syncCustomMembersWithOwned(
 }
 
 export interface PersistedSnapshot {
+  savedAt?: number;
   specs: Record<string, UserResonatorSpec>;
   customRotations: PartyRotation[];
   selectedRotationId: string;
@@ -162,6 +170,25 @@ function loadFromLocalStorage(): Partial<PersistedSnapshot> | null {
   } catch {
     return null;
   }
+}
+
+function loadBestPersistedSnapshot(): Partial<PersistedSnapshot> | null {
+  const local = loadFromLocalStorage();
+  let disk: { savedAt: number; snapshot: Partial<PersistedSnapshot> } | null = null;
+  try {
+    if (typeof window !== 'undefined' && window.wuwaOverlay?.loadPersistedStateSync) {
+      disk = window.wuwaOverlay.loadPersistedStateSync();
+    }
+  } catch {
+    disk = null;
+  }
+
+  if (disk?.snapshot && local) {
+    const localTs = typeof local.savedAt === 'number' ? local.savedAt : 0;
+    const diskTs = typeof disk.savedAt === 'number' ? disk.savedAt : 0;
+    return diskTs >= localTs ? disk.snapshot : local;
+  }
+  return disk?.snapshot ?? local ?? null;
 }
 
 export interface AppState {
@@ -220,13 +247,23 @@ export interface AppState {
 }
 
 function buildHydratedState(): PersistedSnapshot {
-  const saved = typeof window !== 'undefined' ? loadFromLocalStorage() : null;
+  const saved = typeof window !== 'undefined' ? loadBestPersistedSnapshot() : null;
   const baseSpecs = buildInitialSpecs();
   const mergedSpecs: Record<string, UserResonatorSpec> = { ...baseSpecs };
   if (saved?.specs) {
     for (const [k, v] of Object.entries(saved.specs)) {
       if (mergedSpecs[k]) {
         const nextSpec = { ...mergedSpecs[k], ...v };
+        const filledFromDefault =
+          (!nextSpec.weaponName && Boolean(mergedSpecs[k].weaponName)) ||
+          (!nextSpec.echoSet && Boolean(mergedSpecs[k].echoSet));
+        // 과거 저장분에서 이잘키표 미수록 공명자 등의 무기/에코가 비어 있었다면 추천 기본값 자동 채움
+        if (!nextSpec.weaponName && mergedSpecs[k].weaponName) {
+          nextSpec.weaponName = mergedSpecs[k].weaponName;
+        }
+        if (!nextSpec.echoSet && mergedSpecs[k].echoSet) {
+          nextSpec.echoSet = mergedSpecs[k].echoSet;
+        }
         // 과거 저장분에서 (메인: ...) 등이 붙어 미매칭되던 에코 세트/무기명 자동 정제
         if (nextSpec.echoSet) {
           const normEcho = normalizeEchoSetName(nextSpec.echoSet);
@@ -242,6 +279,13 @@ function buildHydratedState(): PersistedSnapshot {
             RESONATOR_BY_NAME[k],
             nextSpec.echoSet,
           );
+        }
+        // 새로 추천 무기/에코가 채워진 미수록 공명자는 자동 합산 ER이 기존 기본치보다 높으면 반영
+        if (filledFromDefault && !RESONATOR_BY_NAME[k]?.ijalki) {
+          const autoEr = computeSpecErBreakdown(nextSpec).total;
+          if (autoEr > nextSpec.erPercent) {
+            nextSpec.erPercent = autoEr;
+          }
         }
         mergedSpecs[k] = nextSpec;
       }
@@ -283,6 +327,7 @@ function buildHydratedState(): PersistedSnapshot {
 
 function persistState(state: AppState) {
   const snap: PersistedSnapshot = {
+    savedAt: Date.now(),
     specs: state.specs,
     customRotations: state.customRotations,
     selectedRotationId: state.selectedRotationId,
@@ -302,6 +347,19 @@ function persistState(state: AppState) {
 
 const initial = buildHydratedState();
 
+// 구버전 localStorage 데이터를 영구 파일(%APPDATA%)에도 최초 1회 동기화해 업데이트 시 유실 방지 (메인 창 전용)
+if (
+  typeof window !== 'undefined' &&
+  !window.location.hash.includes('overlay') &&
+  window.wuwaOverlay?.syncState
+) {
+  const initialSnap: PersistedSnapshot = {
+    ...initial,
+    savedAt: initial.savedAt ?? Date.now(),
+  };
+  window.wuwaOverlay.syncState(initialSnap);
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   ...initial,
   activeStepIndex: 0,
@@ -313,16 +371,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       const current = state.specs[name];
       if (!current) return state;
       const mergedSpec: UserResonatorSpec = { ...current, ...patch };
-      // 에코 세트를 변경하고 메인 에코를 별도 지정하지 않았으면 해당 세트의 추천 메인 에코 자동 연동
+      // 에코 세트를 변경하고 메인 에코를 별도 지정하지 않았으면 공명자·세트 기준 추천 메인 에코 자동 연동
       if (patch.echoSet !== undefined && patch.mainEcho === undefined) {
-        const setRecommended = patch.echoSet
-          ? RECOMMENDED_MAIN_ECHO_BY_SET[patch.echoSet]
-          : undefined;
-        if (setRecommended) {
-          mergedSpec.mainEcho = setRecommended;
-        } else if (!patch.echoSet) {
-          mergedSpec.mainEcho = '없음 / 일반';
-        }
+        mergedSpec.mainEcho = patch.echoSet
+          ? resolveRecommendedMainEcho(RESONATOR_BY_NAME[name], patch.echoSet)
+          : '없음 / 일반';
       }
       const erSourceChanged =
         patch.weaponName !== undefined ||

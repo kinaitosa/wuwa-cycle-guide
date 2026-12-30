@@ -196,16 +196,37 @@ describe('스펙 기반 동적 분기 엔진 검증', () => {
     }
   });
 
-  it('이잘키표 등재 48명 전원의 기본 추천 무기와 에코 세트가 DB와 100% 정상 매칭된다', () => {
+  it('전체 63명(이잘키표 48명 + 나무위키/4.0 참고 15명) 전원의 기본 추천 무기와 에코 세트가 DB와 100% 정상 매칭된다', () => {
     const echoNames = new Set(ECHO_SETS.map((e) => e.name));
     for (const r of RESONATORS) {
-      if (!r.ijalki) continue;
       const spec = createDefaultSpec(r);
       expect(spec.weaponName, `${r.name} 기본 무기 매칭 실패`).not.toBe('');
       expect(WEAPON_BY_NAME[spec.weaponName], `${r.name} 무기 DB 누락`).toBeDefined();
+      expect(WEAPON_BY_NAME[spec.weaponName].weaponType, `${r.name} 무기군 불일치`).toBe(r.weaponType);
+      expect(WEAPON_BY_NAME[spec.weaponName].rarity, `${r.name} 3성 이하 무기 금지`).toBeGreaterThanOrEqual(4);
       expect(spec.echoSet, `${r.name} 기본 에코 세트 매칭 실패`).not.toBe('');
       expect(echoNames.has(spec.echoSet), `${r.name} 에코 DB 누락: ${spec.echoSet}`).toBe(true);
     }
+
+    const byName = Object.fromEntries(RESONATORS.map((r) => [r.name, r]));
+    expect(createDefaultSpec(byName['산화']).weaponName).toBe('천년의 회류');
+    expect(createDefaultSpec(byName['산화']).echoSet).toBe('떠오르는 구름');
+    expect(createDefaultSpec(byName['산화']).mainEcho).toBe('음험한 백로');
+    expect(createDefaultSpec(byName['감심']).weaponName).toBe('바람의 악센트');
+    expect(createDefaultSpec(byName['감심']).echoSet).toBe('떠오르는 구름');
+    expect(createDefaultSpec(byName['도기']).weaponName).toBe('장야의 불빛');
+    expect(createDefaultSpec(byName['도기']).echoSet).toBe('떠오르는 구름');
+    expect(createDefaultSpec(byName['단근']).echoSet).toBe('빛을 삼키는 해');
+    expect(createDefaultSpec(byName['단근']).mainEcho).toBe('악몽 · 크라운리스');
+    expect(createDefaultSpec(byName['유호']).weaponName).toBe('바람의 악센트');
+    expect(createDefaultSpec(byName['유호']).echoSet).toBe('야밤의 서리');
+    expect(createDefaultSpec(byName['유호']).mainEcho).toBe('반디의 군세');
+    expect(createDefaultSpec(byName['치샤']).echoSet).toBe('솟구치는 용암');
+    expect(createDefaultSpec(byName['치샤']).mainEcho).toBe('악몽 · 지옥불 기사');
+    expect(createDefaultSpec(byName['방랑자·전도']).echoSet).toBe('울려퍼지는 뇌음');
+    expect(createDefaultSpec(byName['방랑자·전도']).mainEcho).toBe('악몽 · 천둥의 비늘');
+    expect(createDefaultSpec(byName['루시엘']).weaponName).toBe('미야오');
+    expect(createDefaultSpec(byName['루시엘']).echoSet).toBe('내일을 품은 맹세');
   });
 
   it('이잘키표 및 에코 세트 기준으로 공명자별 추천 메인 에코가 기본 자동 선택된다', () => {

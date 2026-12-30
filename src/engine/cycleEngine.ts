@@ -100,17 +100,26 @@ function normalizeMainEchoName(raw: string): string {
 }
 
 /**
- * 공명자의 이잘키표 추천 에코 문구 및 선택된 에코 세트 기준으로
+ * 공명자의 이잘키표(또는 나무위키 참고) 추천 에코 문구 및 선택된 에코 세트 기준으로
  * 기본 추천 메인 에코를 반환한다.
  */
 export function resolveRecommendedMainEcho(
   resonator: Resonator | undefined,
   echoSetName: string,
 ): string {
+  // 0) 나무위키 참고 기준에 전용 추천 메인 에코가 있고 현재 세트가 기본 추천 세트와 일치할 때 우선 적용
+  const guide = resonator?.namuwikiGuide;
+  if (guide?.recommendedMainEcho) {
+    const guideDefaultEcho = normalizeEchoSetName(guide.recommendedEcho);
+    if (!echoSetName || echoSetName === guideDefaultEcho) {
+      return normalizeMainEchoName(guide.recommendedMainEcho);
+    }
+  }
+
   // 1) 에코 세트별 대표 메인 에코가 지정되어 있으면 우선 적용
   if (echoSetName && RECOMMENDED_MAIN_ECHO_BY_SET[echoSetName]) {
     // 단, 릴리(찬란한 광휘/추억에 붉게 물든 꽃)처럼 이잘키표에 전용 메인 에코가 명시된 경우 우선
-    const rawRec = resonator?.ijalki?.recommendedEcho ?? '';
+    const rawRec = resonator?.ijalki?.recommendedEcho ?? guide?.recommendedEcho ?? '';
     const explicitMatch = rawRec.match(/\(메인:\s*(?:3코\s*|4코\s*)?([^)]+)\)/);
     if (explicitMatch && explicitMatch[1]) {
       return normalizeMainEchoName(explicitMatch[1]);
@@ -118,8 +127,8 @@ export function resolveRecommendedMainEcho(
     return RECOMMENDED_MAIN_ECHO_BY_SET[echoSetName];
   }
 
-  // 2) 이잘키표 recommendedEcho 안의 `(메인: ...)` 표기 파싱
-  const rawRec = resonator?.ijalki?.recommendedEcho ?? '';
+  // 2) 추천 에코 문구 안의 `(메인: ...)` 표기 파싱
+  const rawRec = resonator?.ijalki?.recommendedEcho ?? guide?.recommendedEcho ?? '';
   const explicitMatch = rawRec.match(/\(메인:\s*(?:3코\s*|4코\s*)?([^)]+)\)/);
   if (explicitMatch && explicitMatch[1]) {
     return normalizeMainEchoName(explicitMatch[1]);
@@ -133,8 +142,12 @@ export function resolveRecommendedMainEcho(
 
 export function createDefaultSpec(resonator: Resonator): UserResonatorSpec {
   const parsed = parseBaseErRequirement(resonator);
-  const matchedWeapon = normalizeWeaponName(resonator.ijalki?.recommendedWeapons);
-  const matchedEcho = normalizeEchoSetName(resonator.ijalki?.recommendedEcho);
+  const recommendedWeaponsRaw =
+    resonator.ijalki?.recommendedWeapons ?? resonator.namuwikiGuide?.recommendedWeapons;
+  const recommendedEchoRaw =
+    resonator.ijalki?.recommendedEcho ?? resonator.namuwikiGuide?.recommendedEcho;
+  const matchedWeapon = normalizeWeaponName(recommendedWeaponsRaw);
+  const matchedEcho = normalizeEchoSetName(recommendedEchoRaw);
   const recommendedMainEcho = resolveRecommendedMainEcho(resonator, matchedEcho);
 
   return {

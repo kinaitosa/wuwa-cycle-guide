@@ -320,7 +320,11 @@ export function RosterPage({
               <p className="text-xs text-slate-400 mt-0.5">
                 {activeRes.rarity}성 · {activeRes.weaponType} · 궁통{' '}
                 <span className="font-display text-slate-200">{activeRes.ultEnergy ?? '-'}</span>
-                {activeRes.ijalki ? ` · ${activeRes.ijalki.position}` : ''}
+                {activeRes.ijalki
+                  ? ` · ${activeRes.ijalki.position}`
+                  : activeRes.namuwikiGuide
+                    ? ` · ${activeRes.namuwikiGuide.position}`
+                    : ''}
               </p>
             </div>
           </div>
@@ -462,11 +466,15 @@ export function RosterPage({
                 >
                   {isErAutoSynced ? '자동 계산' : '수동 입력'}
                 </span>
-                {activeRes.ijalki && (
+                {activeRes.ijalki ? (
                   <span className="text-[11px] font-normal text-slate-400">
                     (기준: {activeRes.ijalki.erTarget})
                   </span>
-                )}
+                ) : activeRes.namuwikiGuide?.erTarget ? (
+                  <span className="text-[11px] font-normal text-slate-400">
+                    (참고: {activeRes.namuwikiGuide.erTarget})
+                  </span>
+                ) : null}
               </label>
               <div className="flex items-center gap-1 shrink-0">
                 {!isErAutoSynced && (
@@ -636,9 +644,9 @@ export function RosterPage({
           <EchoOcrPanel resonatorName={activeRes.name} />
         </div>
 
-        {/* Reference Box: 이잘키표 + 반주 + 체인 */}
+        {/* Reference Box: 이잘키표 또는 나무위키 참고 기준 + 반주 + 체인 */}
         <div className="mt-5 pt-4 border-t border-slate-800 space-y-3 text-xs">
-          {activeRes.ijalki && (
+          {activeRes.ijalki ? (
             <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1">
               <div className="font-semibold text-sky-300">이잘키표 참고 기준</div>
               <div className="text-[11px] text-slate-300">
@@ -656,7 +664,40 @@ export function RosterPage({
                 </div>
               )}
             </div>
-          )}
+          ) : activeRes.namuwikiGuide ? (
+            <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`font-semibold ${
+                    activeRes.investmentTier === 'upcoming_4_0_p2'
+                      ? 'text-amber-300'
+                      : 'text-emerald-300'
+                  }`}
+                >
+                  {activeRes.namuwikiGuide.sourceLabel}
+                </span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                  이잘키표 미수록
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-300">
+                추천 무기: {activeRes.namuwikiGuide.recommendedWeapons}
+              </div>
+              <div className="text-[11px] text-slate-300">
+                추천 에코: {activeRes.namuwikiGuide.recommendedEcho}
+              </div>
+              {activeRes.namuwikiGuide.erTarget && (
+                <div className="text-[11px] text-slate-400">
+                  권장 공효 참고: {activeRes.namuwikiGuide.erTarget}
+                </div>
+              )}
+              {activeRes.namuwikiGuide.notes && (
+                <div className="text-[11px] text-amber-200/90 pt-1 leading-relaxed">
+                  메모: <RichText text={activeRes.namuwikiGuide.notes} accentClass="text-amber-100" />
+                </div>
+              )}
+            </div>
+          ) : null}
 
           {activeRes.outroSkill && (
             <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1">

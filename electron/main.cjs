@@ -1,9 +1,16 @@
 const { app, BrowserWindow, dialog, globalShortcut, ipcMain, screen, shell } = require('electron');
-const { execFile } = require('node:child_process');
+const { execFile, spawn } = require('node:child_process');
 const fs = require('node:fs');
+const http = require('node:http');
+const https = require('node:https');
 const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+
+const GITHUB_OWNER = 'kinaitosa';
+const GITHUB_REPO = 'wuwa-cycle-guide';
+const GITHUB_REPO_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
+let updateInProgress = false;
 
 let mainWindow = null;
 let overlayWindow = null;
@@ -32,6 +39,211 @@ let currentOverlaySettings = {
 
 function getBoundsFilePath() {
   return path.join(app.getPath('userData'), 'overlay-bounds.json');
+}
+
+function getUserStateFilePath() {
+  return path.join(app.getPath('userData'), 'wuwa-user-state.json');
+}
+
+function loadPersistedUserState() {
+  try {
+    const filePath = getUserStateFilePath();
+    if (!fs.existsSync(filePath)) return null;
+    const raw = fs.readFileSync(filePath, 'utf-8');
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      if (parsed.snapshot && typeof parsed.snapshot === 'object') {
+        return {
+          savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : 0,
+          snapshot: parsed.snapshot,
+        };
+      }
+      if (parsed.specs && typeof parsed.specs === 'object') {
+        return {
+          savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : 0,
+          snapshot: parsed,
+        };
+      }
+    }
+  } catch {
+    // ignore corrupt or missing file
+  }
+  return null;
+}
+
+function savePersistedUserState(snapshot, savedAt = Date.now()) {
+  if (!snapshot || typeof snapshot !== 'object') return false;
+  try {
+    const userDataDir = app.getPath('userData');
+    fs.mkdirSync(userDataDir, { recursive: true });
+    const filePath = getUserStateFilePath();
+    const tmpPath = `${filePath}.tmp`;
+    const payload = JSON.stringify({ savedAt, snapshot }, null, 2);
+    fs.writeFileSync(tmpPath, payload, 'utf-8');
+    try {
+      fs.renameSync(tmpPath, filePath);
+    } catch {
+      fs.writeFileSync(filePath, payload, 'utf-8');
+      fs.promises.unlink(tmpPath).catch(() => {});
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function parseSemverCjs(raw) {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/^v/i, '')
+    .split('-')[0];
+  const parts = cleaned.split('.').map((p) => {
+    const n = Number.parseInt(p, 10);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  });
+  return [parts[0] || 0, parts[1] || 0, parts[2] || 0];
+}
+
+function compareSemverCjs(a, b) {
+  const pa = parseSemverCjs(a);
+  const pb = parseSemverCjs(b);
+  for (let i = 0; i < 3; i += 1) {
+    if (pa[i] > pb[i]) return 1;
+    if (pa[i] < pb[i]) return -1;
+  }
+  return 0;
+}
+
+function getPortableExeInfo() {
+  const envFile = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (envFile && typeof envFile === 'string' && fs.existsSync(envFile)) {
+    return {
+      isPortableRuntime: true,
+      portableExePath: envFile,
+      portableDir: path.dirname(envFile),
+    };
+  }
+  return {
+    isPortableRuntime: false,
+    portableExePath: null,
+    portableDir: null,
+  };
+}
+
+function sendUpdateProgress(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('wuwa:update-progress', payload);
+  }
+}
+
+function requestWithRedirects(urlStr, headers, maxRedirects = 5, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const targetUrl = new URL(urlStr);
+    const lib = targetUrl.protocol === 'http:' ? http : https;
+    const req = lib.get(
+      targetUrl,
+      {
+        headers: {
+          'User-Agent': `WuWa-Cycle-Guide/${app.getVersion()}`,
+          ...headers,
+        },
+      },
+      (res) => {
+        const status = res.statusCode || 0;
+        if (
+          status >= 300 &&
+          status < 400 &&
+          res.headers.location &&
+          maxRedirects > 0
+        ) {
+          res.resume();
+          const nextUrl = new URL(res.headers.location, targetUrl).toString();
+          requestWithRedirects(nextUrl, headers, maxRedirects - 1, timeoutMs)
+            .then(resolve)
+            .catch(reject);
+          return;
+        }
+        resolve(res);
+      },
+    );
+    req.setTimeout(timeoutMs, () => {
+      req.destroy(new Error('네트워크 요청 시간이 초과되었습니다.'));
+    });
+    req.on('error', reject);
+  });
+}
+
+async function fetchJsonWithRedirects(urlStr) {
+  const res = await requestWithRedirects(
+    urlStr,
+    { Accept: 'application/vnd.github+json' },
+    5,
+    12000,
+  );
+  const status = res.statusCode || 0;
+  const chunks = [];
+  for await (const chunk of res) {
+    chunks.push(chunk);
+  }
+  const body = Buffer.concat(chunks).toString('utf-8');
+  if (status < 200 || status >= 300) {
+    throw new Error(`GitHub API 응답 오류 (HTTP ${status})`);
+  }
+  return JSON.parse(body);
+}
+
+async function downloadFileWithProgress(urlStr, destPath, onProgress) {
+  const res = await requestWithRedirects(
+    urlStr,
+    { Accept: 'application/octet-stream' },
+    6,
+    60000,
+  );
+  const status = res.statusCode || 0;
+  if (status < 200 || status >= 300) {
+    res.resume();
+    throw new Error(`다운로드 실패 (HTTP ${status})`);
+  }
+  const totalBytes = Number(res.headers['content-length']) || 0;
+  let downloadedBytes = 0;
+  let lastEmit = 0;
+
+  await new Promise((resolve, reject) => {
+    const out = fs.createWriteStream(destPath);
+    res.on('data', (chunk) => {
+      downloadedBytes += chunk.length;
+      const now = Date.now();
+      if (now - lastEmit >= 120 || (totalBytes > 0 && downloadedBytes >= totalBytes)) {
+        lastEmit = now;
+        const percent =
+          totalBytes > 0
+            ? Math.min(100, Math.round((downloadedBytes / totalBytes) * 100))
+            : 0;
+        onProgress({ downloadedBytes, totalBytes, percent });
+      }
+    });
+    res.on('error', (err) => {
+      out.destroy();
+      reject(err);
+    });
+    out.on('error', (err) => {
+      res.destroy();
+      reject(err);
+    });
+    out.on('finish', () => {
+      out.close(() => resolve());
+    });
+    res.pipe(out);
+  });
+
+  const stat = await fs.promises.stat(destPath);
+  if (stat.size < 1024 * 1024) {
+    throw new Error('다운로드된 실행 파일 크기가 비정상적으로 작습니다.');
+  }
+  if (totalBytes > 0 && stat.size !== totalBytes) {
+    throw new Error('다운로드가 완전히 끝나지 않았습니다. 다시 시도해 주세요.');
+  }
+  return { size: stat.size, totalBytes };
 }
 
 /**
@@ -485,6 +697,12 @@ ipcMain.on('wuwa:end-overlay-resize', () => {
 
 ipcMain.on('wuwa:sync-state', (event, snapshot) => {
   latestSnapshot = snapshot;
+  if (snapshot && typeof snapshot === 'object') {
+    savePersistedUserState(
+      snapshot,
+      typeof snapshot.savedAt === 'number' ? snapshot.savedAt : Date.now(),
+    );
+  }
   if (snapshot && snapshot.overlay) {
     currentOverlaySettings = {
       ...currentOverlaySettings,
@@ -503,7 +721,346 @@ ipcMain.on('wuwa:sync-state', (event, snapshot) => {
   }
 });
 
-ipcMain.handle('wuwa:get-state', () => latestSnapshot);
+ipcMain.on('wuwa:load-persisted-state-sync', (event) => {
+  event.returnValue = loadPersistedUserState();
+});
+
+ipcMain.handle('wuwa:get-state', () => {
+  if (latestSnapshot) return latestSnapshot;
+  const persisted = loadPersistedUserState();
+  return persisted ? persisted.snapshot : null;
+});
+
+ipcMain.handle('wuwa:get-app-info', () => {
+  const portable = getPortableExeInfo();
+  return {
+    version: app.getVersion(),
+    isPackaged: app.isPackaged,
+    isPortableRuntime: portable.isPortableRuntime,
+    portableExePath: portable.portableExePath,
+    userDataPath: app.getPath('userData'),
+    repoUrl: GITHUB_REPO_URL,
+  };
+});
+
+ipcMain.handle('wuwa:open-user-data-folder', async () => {
+  const dir = app.getPath('userData');
+  fs.mkdirSync(dir, { recursive: true });
+  await shell.openPath(dir);
+  return true;
+});
+
+ipcMain.handle('wuwa:check-update', async () => {
+  const currentVersion = app.getVersion();
+  const portable = getPortableExeInfo();
+  try {
+    const data = await fetchJsonWithRedirects(
+      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
+    );
+    const latestTag = String(data.tag_name || '').trim();
+    const latestVersion = latestTag.replace(/^v/i, '');
+    const assets = Array.isArray(data.assets) ? data.assets : [];
+    const exeAssets = assets.filter(
+      (a) =>
+        typeof a?.name === 'string' &&
+        a.name.toLowerCase().endsWith('.exe') &&
+        typeof a.browser_download_url === 'string' &&
+        a.browser_download_url.startsWith('https://'),
+    );
+    const picked =
+      exeAssets.find((a) => /portable/i.test(a.name)) || exeAssets[0] || null;
+    const hasUpdate = Boolean(latestVersion) && compareSemverCjs(latestVersion, currentVersion) > 0;
+    return {
+      status: hasUpdate ? 'available' : 'up-to-date',
+      currentVersion,
+      latestVersion: latestVersion || currentVersion,
+      releaseName: String(data.name || latestTag || `v${latestVersion}`),
+      releaseNotes: String(data.body || ''),
+      publishedAt: String(data.published_at || ''),
+      releaseUrl: String(data.html_url || `${GITHUB_REPO_URL}/releases`),
+      assetName: picked ? String(picked.name) : null,
+      assetUrl: picked ? String(picked.browser_download_url) : null,
+      assetSize: picked ? Number(picked.size) || 0 : 0,
+      isPortableRuntime: portable.isPortableRuntime,
+      portableExePath: portable.portableExePath,
+    };
+  } catch (err) {
+    return {
+      status: 'error',
+      currentVersion,
+      latestVersion: currentVersion,
+      releaseName: '',
+      releaseNotes: '',
+      publishedAt: '',
+      releaseUrl: `${GITHUB_REPO_URL}/releases`,
+      assetName: null,
+      assetUrl: null,
+      assetSize: 0,
+      isPortableRuntime: portable.isPortableRuntime,
+      portableExePath: portable.portableExePath,
+      error: err instanceof Error ? err.message : '최신 버전 확인에 실패했습니다.',
+    };
+  }
+});
+
+ipcMain.handle('wuwa:download-and-apply-update', async (_event, payload) => {
+  if (updateInProgress) {
+    return { ok: false, error: '이미 업데이트 다운로드가 진행 중입니다.' };
+  }
+  const assetUrl = typeof payload?.assetUrl === 'string' ? payload.assetUrl.trim() : '';
+  const rawAssetName = typeof payload?.assetName === 'string' ? payload.assetName.trim() : '';
+  const latestVersion =
+    typeof payload?.latestVersion === 'string' ? payload.latestVersion.trim() : 'latest';
+  const snapshot = payload?.snapshot || latestSnapshot;
+
+  if (!assetUrl.startsWith('https://')) {
+    return { ok: false, error: '유효한 다운로드 주소가 아닙니다.' };
+  }
+  const parsedUrl = new URL(assetUrl);
+  const allowedHosts = new Set([
+    'github.com',
+    'objects.githubusercontent.com',
+    'release-assets.githubusercontent.com',
+  ]);
+  if (!allowedHosts.has(parsedUrl.hostname.toLowerCase())) {
+    return { ok: false, error: '허용되지 않은 다운로드 호스트입니다.' };
+  }
+
+  const safeAssetName = path
+    .basename(rawAssetName || `WuWa-Cycle-Guide-${latestVersion}-Portable.exe`)
+    .replace(/[<>:"/\\|?*]/g, '_');
+  if (!safeAssetName.toLowerCase().endsWith('.exe')) {
+    return { ok: false, error: 'EXE 실행 파일 자산만 업데이트할 수 있습니다.' };
+  }
+
+  updateInProgress = true;
+  let stagedPath = '';
+  try {
+    // 1. 업데이트 직전 사용자 데이터(보유현황·스펙·오버레이 설정) 영구 저장 + 사전 백업 1부 보관
+    const nowTs = Date.now();
+    if (snapshot && typeof snapshot === 'object') {
+      latestSnapshot = snapshot;
+      savePersistedUserState(snapshot, nowTs);
+      try {
+        const preBackupPath = path.join(
+          app.getPath('userData'),
+          `wuwa-user-state.pre-update-v${app.getVersion()}.json`,
+        );
+        fs.writeFileSync(
+          preBackupPath,
+          JSON.stringify({ savedAt: nowTs, snapshot }, null, 2),
+          'utf-8',
+        );
+      } catch {
+        // ignore secondary backup failure
+      }
+    }
+
+    const portable = getPortableExeInfo();
+    const targetDir = portable.isPortableRuntime
+      ? portable.portableDir
+      : app.getPath('downloads');
+    fs.mkdirSync(targetDir, { recursive: true });
+
+    stagedPath = path.join(targetDir, `.wuwa-update-${Date.now()}.download.tmp`);
+    sendUpdateProgress({
+      stage: 'downloading',
+      percent: 0,
+      downloadedBytes: 0,
+      totalBytes: Number(payload?.assetSize) || 0,
+      message: `${safeAssetName} 다운로드 시작...`,
+    });
+
+    await downloadFileWithProgress(assetUrl, stagedPath, ({ downloadedBytes, totalBytes, percent }) => {
+      sendUpdateProgress({
+        stage: 'downloading',
+        percent,
+        downloadedBytes,
+        totalBytes,
+        message: `다운로드 중... ${percent}%`,
+      });
+    });
+
+    sendUpdateProgress({
+      stage: 'verifying',
+      percent: 100,
+      downloadedBytes: 0,
+      totalBytes: 0,
+      message: '다운로드 파일 무결성 확인 완료',
+    });
+
+    // 2. 포터블 실행 환경: 기존 EXE를 _backup 폴더로 이동 후 새 버전 배치 및 자동 재실행
+    if (portable.isPortableRuntime && portable.portableExePath) {
+      const currentExe = portable.portableExePath;
+      const exeDir = portable.portableDir;
+      const backupDir = path.join(exeDir, '_backup');
+      const targetExe = path.join(exeDir, safeAssetName);
+      const stamp = new Date()
+        .toISOString()
+        .replace(/[-:T]/g, '')
+        .slice(0, 14);
+
+      const psEscape = (s) => String(s).replace(/'/g, "''");
+      const psScript = `
+$ErrorActionPreference = 'Stop'
+$ParentPid = ${process.pid}
+$CurrentExe = '${psEscape(currentExe)}'
+$StagedExe = '${psEscape(stagedPath)}'
+$TargetExe = '${psEscape(targetExe)}'
+$BackupDir = '${psEscape(backupDir)}'
+$ExeDir = '${psEscape(exeDir)}'
+$Stamp = '${stamp}'
+
+function Move-ToBackup([string]$FilePath) {
+  if (-not (Test-Path -LiteralPath $FilePath)) { return }
+  New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
+  $name = [System.IO.Path]::GetFileName($FilePath)
+  $dest = Join-Path $BackupDir $name
+  if (Test-Path -LiteralPath $dest) {
+    $stem = [System.IO.Path]::GetFileNameWithoutExtension($name)
+    $ext = [System.IO.Path]::GetExtension($name)
+    $dest = Join-Path $BackupDir ($stem + '_' + $Stamp + $ext)
+  }
+  for ($i = 0; $i -lt 30; $i++) {
+    try {
+      Move-Item -LiteralPath $FilePath -Destination $dest -Force
+      return
+    } catch {
+      Start-Sleep -Milliseconds 500
+    }
+  }
+}
+
+try {
+  Wait-Process -Id $ParentPid -Timeout 25 -ErrorAction SilentlyContinue
+} catch {}
+Start-Sleep -Milliseconds 700
+
+Move-ToBackup -FilePath $CurrentExe
+if ((Test-Path -LiteralPath $TargetExe) -and ($TargetExe.ToLower() -ne $CurrentExe.ToLower())) {
+  Move-ToBackup -FilePath $TargetExe
+}
+
+for ($i = 0; $i -lt 20; $i++) {
+  try {
+    Move-Item -LiteralPath $StagedExe -Destination $TargetExe -Force
+    break
+  } catch {
+    Start-Sleep -Milliseconds 500
+  }
+}
+
+if (Test-Path -LiteralPath $TargetExe) {
+  Start-Process -FilePath $TargetExe -WorkingDirectory $ExeDir
+}
+Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
+`;
+      const psFile = path.join(os.tmpdir(), `wuwa-apply-update-${Date.now()}.ps1`);
+      // UTF-8 BOM을 포함해 Windows PowerShell 5.1이 한글 경로를 안전하게 해석하도록 저장
+      fs.writeFileSync(psFile, `\uFEFF${psScript}`, 'utf-8');
+
+      sendUpdateProgress({
+        stage: 'applying',
+        percent: 100,
+        downloadedBytes: 0,
+        totalBytes: 0,
+        message: '기존 실행 파일을 _backup으로 이동하고 새 버전을 실행합니다...',
+      });
+
+      const child = spawn(
+        'powershell.exe',
+        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', psFile],
+        {
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: true,
+        },
+      );
+      child.unref();
+
+      setTimeout(() => {
+        if (overlayWindow && !overlayWindow.isDestroyed()) {
+          overlayWindow.close();
+        }
+        app.quit();
+      }, 450);
+
+      return {
+        ok: true,
+        mode: 'auto-relaunch',
+        savedPath: targetExe,
+        backupDir,
+      };
+    }
+
+    // 3. 개발/비포터블 환경: Downloads 폴더에 최종 파일 배치 후 사용자 선택 실행
+    const finalPath = path.join(targetDir, safeAssetName);
+    if (fs.existsSync(finalPath)) {
+      const backupDir = path.join(targetDir, '_backup');
+      fs.mkdirSync(backupDir, { recursive: true });
+      const stem = path.basename(safeAssetName, '.exe');
+      const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+      fs.renameSync(finalPath, path.join(backupDir, `${stem}_${stamp}.exe`));
+    }
+    fs.renameSync(stagedPath, finalPath);
+    stagedPath = '';
+
+    sendUpdateProgress({
+      stage: 'ready-manual',
+      percent: 100,
+      downloadedBytes: 0,
+      totalBytes: 0,
+      message: '다운로드가 완료되었습니다.',
+      savedPath: finalPath,
+    });
+
+    return {
+      ok: true,
+      mode: 'manual-launch',
+      savedPath: finalPath,
+      backupDir: null,
+    };
+  } catch (err) {
+    if (stagedPath && fs.existsSync(stagedPath)) {
+      fs.promises.unlink(stagedPath).catch(() => {});
+    }
+    const msg = err instanceof Error ? err.message : '업데이트 처리 중 오류가 발생했습니다.';
+    sendUpdateProgress({
+      stage: 'error',
+      percent: 0,
+      downloadedBytes: 0,
+      totalBytes: 0,
+      message: msg,
+    });
+    return { ok: false, error: msg };
+  } finally {
+    updateInProgress = false;
+  }
+});
+
+ipcMain.handle('wuwa:launch-downloaded-update', async (_event, filePath, openFolderOnly = false) => {
+  if (typeof filePath !== 'string' || !filePath || !fs.existsSync(filePath)) {
+    return false;
+  }
+  if (openFolderOnly) {
+    shell.showItemInFolder(filePath);
+    return true;
+  }
+  if (!filePath.toLowerCase().endsWith('.exe')) return false;
+  const child = spawn(filePath, [], {
+    cwd: path.dirname(filePath),
+    detached: true,
+    stdio: 'ignore',
+  });
+  child.unref();
+  setTimeout(() => {
+    if (overlayWindow && !overlayWindow.isDestroyed()) {
+      overlayWindow.close();
+    }
+    app.quit();
+  }, 350);
+  return true;
+});
 
 ipcMain.handle('wuwa:update-hotkeys', (_event, overlaySettings) => {
   if (overlaySettings) {

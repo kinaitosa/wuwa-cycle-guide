@@ -26,6 +26,16 @@ export interface IjalkiEntry {
   notes: string;
 }
 
+export interface BuildGuideEntry {
+  sourceLabel: string;
+  position: string;
+  recommendedWeapons: string;
+  recommendedEcho: string;
+  recommendedMainEcho?: string;
+  erTarget?: string;
+  notes?: string;
+}
+
 export interface Resonator {
   name: string;
   sourceFile: string;
@@ -33,6 +43,7 @@ export interface Resonator {
   element: ElementType;
   weaponType: WeaponType;
   ijalki: IjalkiEntry | null;
+  namuwikiGuide?: BuildGuideEntry | null;
   investmentTier: InvestmentTier;
   investmentNote?: string;
   ultEnergy: number | null;

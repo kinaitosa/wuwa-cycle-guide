@@ -19,7 +19,20 @@ contextBridge.exposeInMainWorld('wuwaOverlay', {
   updateOverlayResize: () => ipcRenderer.send('wuwa:update-overlay-resize'),
   endOverlayResize: () => ipcRenderer.send('wuwa:end-overlay-resize'),
   syncState: (snapshot) => ipcRenderer.send('wuwa:sync-state', snapshot),
+  loadPersistedStateSync: () => ipcRenderer.sendSync('wuwa:load-persisted-state-sync'),
   requestInitialState: () => ipcRenderer.invoke('wuwa:get-state'),
+  getAppInfo: () => ipcRenderer.invoke('wuwa:get-app-info'),
+  openUserDataFolder: () => ipcRenderer.invoke('wuwa:open-user-data-folder'),
+  checkForUpdate: () => ipcRenderer.invoke('wuwa:check-update'),
+  downloadAndApplyUpdate: (payload) =>
+    ipcRenderer.invoke('wuwa:download-and-apply-update', payload),
+  launchDownloadedUpdate: (filePath, openFolderOnly = false) =>
+    ipcRenderer.invoke('wuwa:launch-downloaded-update', filePath, openFolderOnly),
+  onUpdateProgress: (cb) => {
+    const listener = (_event, progress) => cb(progress);
+    ipcRenderer.on('wuwa:update-progress', listener);
+    return () => ipcRenderer.removeListener('wuwa:update-progress', listener);
+  },
   updateHotkeys: (overlaySettings) =>
     ipcRenderer.invoke('wuwa:update-hotkeys', overlaySettings),
   onStateSync: (cb) => {

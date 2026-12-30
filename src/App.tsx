@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowUpCircle,
   BookOpen,
   Calculator,
   Eye,
   EyeOff,
   Layers,
   Lock,
+  RefreshCw,
   Sliders,
   Sparkles,
   Unlock,
   Users,
   Wrench,
 } from 'lucide-react';
+import { UpdateModal } from './components/UpdateModal';
 import { PARTIES } from './data';
 import { buildPartyGroups, resolveActiveAppRotation } from './engine/partyGroups';
 import { OverlayHud } from './overlay/OverlayHud';
@@ -22,6 +25,11 @@ import { PartyCyclePage } from './pages/PartyCyclePage';
 import { RosterPage } from './pages/RosterPage';
 import { SourcesPage } from './pages/SourcesPage';
 import { useAppStore } from './store/useAppStore';
+import type {
+  AppRuntimeInfo,
+  UpdateCheckResult,
+  UpdateProgressEvent,
+} from './types/electron';
 
 type NavTab = 'roster' | 'party' | 'damage' | 'editor' | 'settings' | 'sources';
 
@@ -34,6 +42,16 @@ export function App() {
   const [tab, setTab] = useState<NavTab>('party');
   const [selectedRosterName, setSelectedRosterName] = useState<string>('안나');
   const [fitTrigger, setFitTrigger] = useState(0);
+
+  // App update state (main window only)
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [appInfo, setAppInfo] = useState<AppRuntimeInfo | null>(null);
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [downloadingUpdate, setDownloadingUpdate] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState<UpdateProgressEvent | null>(null);
+  const [manualSavedPath, setManualSavedPath] = useState<string | null>(null);
+  const [updateApplyError, setUpdateApplyError] = useState<string | null>(null);
 
   const {
     specs,
@@ -226,6 +244,113 @@ export function App() {
     await window.wuwaOverlay?.setOverlayLocked(nextLocked);
   };
 
+  const handleCheckUpdate = useCallback(async () => {
+    const api = window.wuwaOverlay;
+    if (!api?.checkForUpdate) return;
+    setCheckingUpdate(true);
+    setUpdateApplyError(null);
+    try {
+      const res = await api.checkForUpdate();
+      setUpdateResult(res);
+    } finally {
+      setCheckingUpdate(false);
+    }
+  }, []);
+
+  // Load app version & silently check GitHub Releases once shortly after startup
+  useEffect(() => {
+    if (isOverlayWindow) return;
+    const api = window.wuwaOverlay;
+    if (!api) return;
+
+    api.getAppInfo?.().then((info) => setAppInfo(info)).catch(() => {});
+    const unsubProgress = api.onUpdateProgress?.((prog) => {
+      setUpdateProgress(prog);
+      if (prog.stage === 'error') {
+        setDownloadingUpdate(false);
+      }
+    });
+
+    const timer = window.setTimeout(() => {
+      handleCheckUpdate().catch(() => {});
+    }, 2500);
+
+    return () => {
+      window.clearTimeout(timer);
+      unsubProgress?.();
+    };
+  }, [isOverlayWindow, handleCheckUpdate]);
+
+  const handleDownloadAndApplyUpdate = async () => {
+    const api = window.wuwaOverlay;
+    if (!api?.downloadAndApplyUpdate || !updateResult?.assetUrl || !updateResult.assetName) {
+      return;
+    }
+    setDownloadingUpdate(true);
+    setUpdateApplyError(null);
+    setManualSavedPath(null);
+    setUpdateProgress({
+      stage: 'downloading',
+      percent: 0,
+      downloadedBytes: 0,
+      totalBytes: updateResult.assetSize || 0,
+      message: '사용자 데이터 백업 및 다운로드 준비 중...',
+    });
+
+    const state = useAppStore.getState();
+    const snapshot = {
+      savedAt: Date.now(),
+      specs: state.specs,
+      customRotations: state.customRotations,
+      selectedRotationId: state.selectedRotationId,
+      activeGroupId: state.activeGroupId,
+      groupSlotOverrides: state.groupSlotOverrides,
+      favoriteGroupIds: state.favoriteGroupIds,
+      customPartyMembers: state.customPartyMembers,
+      overlay: state.overlay,
+    };
+
+    try {
+      const res = await api.downloadAndApplyUpdate({
+        assetUrl: updateResult.assetUrl,
+        assetName: updateResult.assetName,
+        latestVersion: updateResult.latestVersion,
+        assetSize: updateResult.assetSize,
+        snapshot,
+      });
+      if (!res.ok) {
+        setUpdateApplyError(res.error || '업데이트 다운로드에 실패했습니다.');
+        setDownloadingUpdate(false);
+        return;
+      }
+      if (res.mode === 'manual-launch' && res.savedPath) {
+        setManualSavedPath(res.savedPath);
+        setDownloadingUpdate(false);
+      }
+    } catch (err) {
+      setUpdateApplyError(
+        err instanceof Error ? err.message : '업데이트 처리 중 오류가 발생했습니다.',
+      );
+      setDownloadingUpdate(false);
+    }
+  };
+
+  const handleOpenReleasePage = () => {
+    const url =
+      updateResult?.releaseUrl ||
+      `${appInfo?.repoUrl || 'https://github.com/kinaitosa/wuwa-cycle-guide'}/releases`;
+    if (window.wuwaOverlay?.openExternalUrl) {
+      window.wuwaOverlay.openExternalUrl(url);
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const handleLaunchDownloaded = async (openFolderOnly = false) => {
+    if (!manualSavedPath || !window.wuwaOverlay?.launchDownloadedUpdate) return;
+    await window.wuwaOverlay.launchDownloadedUpdate(manualSavedPath, openFolderOnly);
+  };
+
   const handleContentBoundsMeasure = useCallback(
     (minWidth: number, minHeight: number, fitHeightToMin = false) => {
       window.wuwaOverlay?.setOverlayMinSize(minWidth, minHeight, fitHeightToMin);
@@ -276,6 +401,45 @@ export function App() {
               <span className="font-display text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-400/40 whitespace-nowrap">
                 v4.0
               </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setUpdateModalOpen(true);
+                  if (!updateResult && !checkingUpdate) {
+                    handleCheckUpdate();
+                  }
+                }}
+                className={`inline-flex items-center gap-1 font-display text-[10px] font-semibold px-1.5 py-0.5 rounded-md border whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+                  updateResult?.status === 'available'
+                    ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border-emerald-400/60 shadow-[0_0_12px_rgba(16,185,129,0.25)]'
+                    : 'bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border-slate-700'
+                }`}
+                title={
+                  updateResult?.status === 'available'
+                    ? `새 버전 v${updateResult.latestVersion} 업데이트 가능 — 클릭하여 확인`
+                    : '프로그램 버전 및 업데이트 확인'
+                }
+              >
+                {downloadingUpdate ? (
+                  <>
+                    <RefreshCw className="w-2.5 h-2.5 animate-spin" aria-hidden="true" />
+                    {updateProgress?.percent ?? 0}%
+                  </>
+                ) : updateResult?.status === 'available' ? (
+                  <>
+                    <ArrowUpCircle className="w-2.5 h-2.5 text-emerald-300" aria-hidden="true" />
+                    업데이트 v{updateResult.latestVersion}
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw
+                      className={`w-2.5 h-2.5 ${checkingUpdate ? 'animate-spin text-sky-300' : 'text-slate-400'}`}
+                      aria-hidden="true"
+                    />
+                    app v{appInfo?.version ?? updateResult?.currentVersion ?? '0.1.1'}
+                  </>
+                )}
+              </button>
             </div>
             <p className="text-[11px] text-slate-400 leading-tight">
               명조 스펙 기반 사이클 가이드 · 인게임 투명 HUD
@@ -400,6 +564,25 @@ export function App() {
         {tab === 'settings' && <OverlaySettingsPage />}
         {tab === 'sources' && <SourcesPage />}
       </main>
+
+      <UpdateModal
+        open={updateModalOpen}
+        onClose={() => setUpdateModalOpen(false)}
+        appInfo={appInfo}
+        checkResult={updateResult}
+        checking={checkingUpdate}
+        progress={updateProgress}
+        downloading={downloadingUpdate}
+        manualSavedPath={manualSavedPath}
+        applyError={updateApplyError}
+        onCheckNow={handleCheckUpdate}
+        onDownloadAndApply={handleDownloadAndApplyUpdate}
+        onLaunchDownloaded={handleLaunchDownloaded}
+        onOpenReleasePage={handleOpenReleasePage}
+        onOpenUserDataFolder={() => {
+          window.wuwaOverlay?.openUserDataFolder?.();
+        }}
+      />
     </div>
   );
 }

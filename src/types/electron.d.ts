@@ -12,6 +12,48 @@ export type OverlayCommand =
   | { type: 'resize-updated'; width: number; height: number; scale: number }
   | { type: 'fit-to-content' };
 
+export interface AppRuntimeInfo {
+  version: string;
+  isPackaged: boolean;
+  isPortableRuntime: boolean;
+  portableExePath: string | null;
+  userDataPath: string;
+  repoUrl: string;
+}
+
+export interface UpdateCheckResult {
+  status: 'available' | 'up-to-date' | 'error';
+  currentVersion: string;
+  latestVersion: string;
+  releaseName: string;
+  releaseNotes: string;
+  publishedAt: string;
+  releaseUrl: string;
+  assetName: string | null;
+  assetUrl: string | null;
+  assetSize: number;
+  isPortableRuntime: boolean;
+  portableExePath: string | null;
+  error?: string;
+}
+
+export interface UpdateProgressEvent {
+  stage: 'downloading' | 'verifying' | 'applying' | 'ready-manual' | 'error';
+  percent: number;
+  downloadedBytes: number;
+  totalBytes: number;
+  message: string;
+  savedPath?: string;
+}
+
+export interface UpdateApplyResult {
+  ok: boolean;
+  mode?: 'auto-relaunch' | 'manual-launch';
+  savedPath?: string;
+  backupDir?: string | null;
+  error?: string;
+}
+
 export interface WuWaOverlayAPI {
   isElectron: boolean;
   openOverlay: () => Promise<void>;
@@ -37,7 +79,20 @@ export interface WuWaOverlayAPI {
   updateOverlayResize: () => void;
   endOverlayResize: () => void;
   syncState: (snapshot: PersistedSnapshot) => void;
+  loadPersistedStateSync: () => { savedAt: number; snapshot: Partial<PersistedSnapshot> } | null;
   requestInitialState: () => Promise<PersistedSnapshot | null>;
+  getAppInfo: () => Promise<AppRuntimeInfo>;
+  openUserDataFolder: () => Promise<boolean>;
+  checkForUpdate: () => Promise<UpdateCheckResult>;
+  downloadAndApplyUpdate: (payload: {
+    assetUrl: string;
+    assetName: string;
+    latestVersion: string;
+    assetSize?: number;
+    snapshot?: PersistedSnapshot;
+  }) => Promise<UpdateApplyResult>;
+  launchDownloadedUpdate: (filePath: string, openFolderOnly?: boolean) => Promise<boolean>;
+  onUpdateProgress: (cb: (progress: UpdateProgressEvent) => void) => () => void;
   updateHotkeys: (overlay: OverlaySettings) => Promise<{ ok: boolean; failed: string[] }>;
   onStateSync: (cb: (snapshot: PersistedSnapshot) => void) => () => void;
   onOverlayCommand: (cb: (cmd: OverlayCommand) => void) => () => void;
