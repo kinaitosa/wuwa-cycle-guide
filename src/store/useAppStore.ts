@@ -53,6 +53,7 @@ export const DEFAULT_OVERLAY_SETTINGS: OverlaySettings = {
   actionDisplayMode: 'keybind',
   keyBindings: { ...DEFAULT_KEY_BINDINGS },
   opacity: 0.88,
+  hudOpacity: 1,
   scale: 1,
   width: 560,
   height: 270,
@@ -261,6 +262,9 @@ function buildHydratedState(): PersistedSnapshot {
     overlay: {
       ...DEFAULT_OVERLAY_SETTINGS,
       ...(saved?.overlay ?? {}),
+      // 앱 기동 직후 오버레이 창은 항상 닫힘·배치(미잠금) 상태이므로 저장된 런타임 플래그 무시
+      visible: false,
+      locked: false,
       keyBindings: {
         ...DEFAULT_OVERLAY_SETTINGS.keyBindings,
         ...(saved?.overlay?.keyBindings ?? {}),
@@ -709,7 +713,14 @@ export const useAppStore = create<AppState>((set, get) => ({
       if (!parsed || typeof parsed !== 'object') {
         return { ok: false, error: '유효한 JSON 객체가 아닙니다.' };
       }
-      get().hydrateSnapshot(parsed);
+      const liveVisible = get().overlay.visible;
+      const liveLocked = get().overlay.locked;
+      get().hydrateSnapshot({
+        ...parsed,
+        overlay: parsed.overlay
+          ? { ...parsed.overlay, visible: liveVisible, locked: liveLocked }
+          : undefined,
+      });
       persistState(get());
       return { ok: true };
     } catch (e) {

@@ -254,6 +254,7 @@ export interface OverlaySettings {
   actionDisplayMode: ActionDisplayMode;
   keyBindings: InGameKeyBindings;
   opacity: number;
+  hudOpacity?: number;
   scale: number;
   width: number;
   height: number;

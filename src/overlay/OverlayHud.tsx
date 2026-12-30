@@ -17,7 +17,10 @@ import {
   formatActionToken,
   getActionChipClass,
 } from '../engine/actionFormatter';
-import { computeRequiredOverlayMinBounds } from '../engine/overlayBounds';
+import {
+  computeRequiredOverlayMinBounds,
+  type OverlayResizeMode,
+} from '../engine/overlayBounds';
 import { formatResonatorWithMode } from '../engine/resonatorModes';
 import { ResonatorAvatar } from '../components/ResonatorAvatar';
 import type {
@@ -47,6 +50,7 @@ interface OverlayHudProps {
   onReset?: () => void;
   onToggleLock?: () => void;
   onSelectStep?: (idx: number) => void;
+  onChangeHudOpacity?: (value: number) => void;
 }
 
 function orderSteps321(steps: ResolvedRotationStep[]): ResolvedRotationStep[] {
@@ -77,6 +81,7 @@ export function OverlayHud({
   onReset,
   onToggleLock,
   onSelectStep,
+  onChangeHudOpacity,
 }: OverlayHudProps) {
   const {
     layout,
@@ -86,11 +91,15 @@ export function OverlayHud({
     actionDisplayMode = 'keybind',
     keyBindings = DEFAULT_KEY_BINDINGS,
     opacity,
+    hudOpacity = 1,
     scale,
     locked,
     displayToggles,
     hotkeys,
   } = settings;
+  const clampedHudOpacity = Math.max(0.25, Math.min(1, Number.isFinite(hudOpacity) ? hudOpacity : 1));
+  const rowBgAlpha = Math.max(0, Math.min(0.82, opacity * 0.85));
+  const borderAlpha = opacity <= 0.05 ? 0.18 : 0.5;
 
   const cardRef = useRef<HTMLDivElement | null>(null);
   const lockBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -101,7 +110,64 @@ export function OverlayHud({
     startY: number;
     moved: boolean;
   } | null>(null);
+  const resizeSessionRef = useRef<{
+    pointerId: number;
+    mode: OverlayResizeMode;
+  } | null>(null);
+  const latestScaleRef = useRef(scale);
+  latestScaleRef.current = scale;
   const suppressNextClickRef = useRef(false);
+
+  const handleResizePointerDown =
+    (mode: OverlayResizeMode) => (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (isPreview || locked || e.button !== 0 || !window.wuwaOverlay?.startOverlayResize) {
+        return;
+      }
+      e.stopPropagation();
+      e.preventDefault();
+      const cardHeight = Math.ceil(cardRef.current?.offsetHeight || 180);
+      resizeSessionRef.current = { pointerId: e.pointerId, mode };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      window.wuwaOverlay.startOverlayResize({
+        mode,
+        startScale: latestScaleRef.current,
+        startCardHeight: cardHeight,
+        layout,
+      });
+    };
+
+  const handleResizePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const sess = resizeSessionRef.current;
+    if (!sess || sess.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    window.wuwaOverlay?.updateOverlayResize();
+  };
+
+  const handleResizePointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const sess = resizeSessionRef.current;
+    if (!sess || sess.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    window.wuwaOverlay?.endOverlayResize();
+    resizeSessionRef.current = null;
+    // 리사이즈 종료 후 최종 카드 높이에 창 세로를 딱 맞게 1회 정밀 보정
+    window.requestAnimationFrame(() => {
+      const el = cardRef.current;
+      if (!el || !onContentBoundsMeasure) return;
+      const naturalHeight = Math.ceil(el.offsetHeight);
+      if (naturalHeight <= 0) return;
+      const { minWidth, minHeight } = computeRequiredOverlayMinBounds({
+        layout,
+        scale: latestScaleRef.current,
+        contentHeightPx: naturalHeight,
+        paddingPx: 12,
+      });
+      lastReportedRef.current = { minW: minWidth, minH: minHeight };
+      onContentBoundsMeasure(minWidth, minHeight, true);
+    });
+  };
 
   const handleCardPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (isPreview || locked || e.button !== 0 || !window.wuwaOverlay?.startOverlayDrag) {
@@ -213,6 +279,14 @@ export function OverlayHud({
     if (!el) return;
 
     const report = (fitHeight: boolean) => {
+      // 하단·모서리 드래그 리사이즈 진행 중에는 ResizeObserver와 충돌하지 않도록 보류
+      if (
+        resizeSessionRef.current &&
+        (resizeSessionRef.current.mode === 'bottom' ||
+          resizeSessionRef.current.mode === 'corner')
+      ) {
+        return;
+      }
       const naturalHeight = Math.ceil(el.offsetHeight);
       if (naturalHeight <= 0) return;
       const { minWidth, minHeight } = computeRequiredOverlayMinBounds({
@@ -227,7 +301,8 @@ export function OverlayHud({
         minHeight !== lastReportedRef.current.minH
       ) {
         lastReportedRef.current = { minW: minWidth, minH: minHeight };
-        onContentBoundsMeasure(minWidth, minHeight, fitHeight);
+        // 투명 창 하단에 빈 데드존이 남지 않도록 항상 카드 높이에 딱 맞게 보정
+        onContentBoundsMeasure(minWidth, minHeight, true);
       }
     };
 
@@ -434,8 +509,13 @@ export function OverlayHud({
               className={`rounded-xl px-2.5 py-1.5 border transition-all duration-150 ${
                 isCurrent
                   ? 'bg-sky-500/18 border-sky-400/85 shadow-[0_0_16px_rgba(56,189,248,0.22)]'
-                  : 'bg-slate-900/75 border-slate-700/60'
+                  : 'border-slate-700/60'
               } ${!locked && isInteractiveBlock && progressMode !== 'static' ? 'cursor-pointer hover:border-slate-500' : ''}`}
+              style={
+                isCurrent
+                  ? undefined
+                  : { backgroundColor: `rgba(15, 23, 42, ${rowBgAlpha})` }
+              }
             >
               <div className="flex items-center gap-2.5">
                 {/* Column 1: 슬롯 번호 (퀵스왑 4스텝 이상이면 순번 함께 표시) */}
@@ -554,11 +634,15 @@ export function OverlayHud({
         onPointerMove={handleCardPointerMove}
         onPointerUp={handleCardPointerEnd}
         onPointerCancel={handleCardPointerEnd}
-        className={`w-full rounded-2xl border border-slate-500/50 shadow-[0_14px_34px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md p-2.5 flex flex-col gap-2 ${
+        className={`relative w-full rounded-2xl border shadow-[0_14px_34px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] p-2.5 flex flex-col gap-2 ${
+          opacity > 0.08 ? 'backdrop-blur-md' : ''
+        } ${
           !isPreview && !locked ? 'cursor-grab active:cursor-grabbing' : ''
         }`}
         style={{
           backgroundColor: `rgba(10, 14, 24, ${opacity})`,
+          borderColor: `rgba(100, 116, 139, ${borderAlpha})`,
+          opacity: clampedHudOpacity,
         }}
       >
         {/* Optional Header Bar */}
@@ -587,7 +671,28 @@ export function OverlayHud({
                 ))}
             </div>
 
-            <div className="no-drag flex items-center gap-1 shrink-0">
+            <div className="no-drag flex items-center gap-1.5 shrink-0">
+              {!isPreview && !locked && onChangeHudOpacity && (
+                <div
+                  data-no-drag="true"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-900/80 border border-slate-700/70"
+                  title={`오버레이 전체 투명도 (${Math.round(clampedHudOpacity * 100)}%)`}
+                >
+                  <span className="font-display text-[9px] text-slate-300 whitespace-nowrap">
+                    {Math.round(clampedHudOpacity * 100)}%
+                  </span>
+                  <input
+                    type="range"
+                    min={0.25}
+                    max={1}
+                    step={0.05}
+                    value={clampedHudOpacity}
+                    onChange={(e) => onChangeHudOpacity(Number(e.target.value))}
+                    aria-label="오버레이 전체 투명도"
+                    className="w-12 h-1 accent-sky-400 cursor-pointer"
+                  />
+                </div>
+              )}
               {progressMode !== 'static' && (
                 <>
                   <button
@@ -684,6 +789,55 @@ export function OverlayHud({
               </span>
             ))}
           </div>
+        )}
+
+        {/* Custom Resize Handles on Visible Card Edges (active only when unlocked in live overlay) */}
+        {!isPreview && !locked && (
+          <>
+            {/* Right edge: horizontal width resize */}
+            <div
+              data-no-drag="true"
+              onPointerDown={handleResizePointerDown('right')}
+              onPointerMove={handleResizePointerMove}
+              onPointerUp={handleResizePointerEnd}
+              onPointerCancel={handleResizePointerEnd}
+              className="absolute top-2 bottom-4 right-0 w-2.5 cursor-ew-resize z-20"
+              title="드래그하여 가로 폭 조절"
+            />
+            {/* Bottom edge: vertical scale resize */}
+            <div
+              data-no-drag="true"
+              onPointerDown={handleResizePointerDown('bottom')}
+              onPointerMove={handleResizePointerMove}
+              onPointerUp={handleResizePointerEnd}
+              onPointerCancel={handleResizePointerEnd}
+              className="absolute left-2 right-4 bottom-0 h-2.5 cursor-ns-resize z-20"
+              title="드래그하여 세로 크기(배율) 조절"
+            />
+            {/* Bottom-right corner grip: width + vertical scale resize */}
+            <div
+              data-no-drag="true"
+              onPointerDown={handleResizePointerDown('corner')}
+              onPointerMove={handleResizePointerMove}
+              onPointerUp={handleResizePointerEnd}
+              onPointerCancel={handleResizePointerEnd}
+              className="absolute right-0.5 bottom-0.5 w-4 h-4 cursor-nwse-resize z-30 flex items-end justify-end p-0.5 text-slate-400/75 hover:text-sky-300 transition-colors"
+              title="드래그하여 가로·세로 크기 동시 조절"
+            >
+              <svg
+                viewBox="0 0 12 12"
+                className="w-3 h-3"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 10L10 4" />
+                <path d="M8 10L10 8" />
+              </svg>
+            </div>
+          </>
         )}
       </div>
     </div>

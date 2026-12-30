@@ -10,6 +10,7 @@ let overlayWindow = null;
 let latestSnapshot = null;
 let currentOverlayLocked = false;
 let dragState = null;
+let resizeState = null;
 let currentOverlayMinBounds = {
   minWidth: 440,
   minHeight: 220,
@@ -191,7 +192,7 @@ function createOrShowOverlay() {
   loadWindowTarget(overlayWindow, true);
 
   overlayWindow.on('resized', () => {
-    if (!overlayWindow || overlayWindow.isDestroyed()) return;
+    if (resizeState || !overlayWindow || overlayWindow.isDestroyed()) return;
     const b = overlayWindow.getBounds();
     saveBounds(b);
     currentOverlaySettings.width = b.width;
@@ -393,6 +394,93 @@ ipcMain.on('wuwa:end-overlay-drag', () => {
     saveBounds(overlayWindow.getBounds());
   }
   dragState = null;
+});
+
+function getBaseMinWidthForLayout(layout, scale) {
+  const safeScale = Math.max(0.6, Math.min(1.5, Number.isFinite(scale) ? scale : 1));
+  const raw = layout === 'horizontal-bar' ? 560 : layout === 'mini-line' ? 360 : 440;
+  return Math.max(300, Math.round(raw * safeScale));
+}
+
+// 카드 우측·하단·우하단 모서리 포인터 기반 리사이즈 (투명 영역 데드존 없이 가로/세로 모두 자유 조절)
+ipcMain.on('wuwa:start-overlay-resize', (_event, payload) => {
+  if (currentOverlayLocked || !overlayWindow || overlayWindow.isDestroyed()) {
+    resizeState = null;
+    return;
+  }
+  const mode =
+    payload && (payload.mode === 'right' || payload.mode === 'bottom' || payload.mode === 'corner')
+      ? payload.mode
+      : 'corner';
+  const startScale = Math.max(0.6, Math.min(1.5, Number(payload?.startScale) || 1));
+  const startCardHeight = Math.max(80, Number(payload?.startCardHeight) || 180);
+  const layout = typeof payload?.layout === 'string' ? payload.layout : 'slots-321';
+
+  resizeState = {
+    mode,
+    startCursor: screen.getCursorScreenPoint(),
+    startBounds: overlayWindow.getBounds(),
+    startScale,
+    startCardHeight,
+    layout,
+  };
+});
+
+ipcMain.on('wuwa:update-overlay-resize', () => {
+  if (!resizeState || currentOverlayLocked || !overlayWindow || overlayWindow.isDestroyed()) {
+    return;
+  }
+  const cur = screen.getCursorScreenPoint();
+  const dx = cur.x - resizeState.startCursor.x;
+  const dy = cur.y - resizeState.startCursor.y;
+  const { mode, startBounds, startScale, startCardHeight, layout } = resizeState;
+
+  let nextScale = startScale;
+  if (mode === 'bottom' || mode === 'corner') {
+    const startRenderedH = startCardHeight * startScale;
+    const rawScale = (startRenderedH + dy) / startCardHeight;
+    nextScale = Number(Math.max(0.6, Math.min(1.5, rawScale)).toFixed(3));
+  }
+
+  const minW = getBaseMinWidthForLayout(layout, nextScale);
+  let nextWidth;
+  if (mode === 'bottom') {
+    const ratio = nextScale / startScale;
+    nextWidth = Math.max(minW, Math.min(1100, Math.round(startBounds.width * ratio)));
+  } else {
+    nextWidth = Math.max(minW, Math.min(1100, Math.round(startBounds.width + dx)));
+  }
+
+  const nextHeight = Math.max(
+    110,
+    Math.min(960, Math.ceil(startCardHeight * nextScale) + 12),
+  );
+
+  currentOverlayMinBounds = { minWidth: minW, minHeight: nextHeight };
+  overlayWindow.setMinimumSize(minW, nextHeight);
+  const nextBounds = {
+    x: startBounds.x,
+    y: startBounds.y,
+    width: nextWidth,
+    height: nextHeight,
+  };
+  overlayWindow.setBounds(nextBounds);
+  currentOverlaySettings.width = nextWidth;
+  currentOverlaySettings.height = nextHeight;
+  currentOverlaySettings.scale = nextScale;
+  broadcastCommand({
+    type: 'resize-updated',
+    width: nextWidth,
+    height: nextHeight,
+    scale: nextScale,
+  });
+});
+
+ipcMain.on('wuwa:end-overlay-resize', () => {
+  if (resizeState && overlayWindow && !overlayWindow.isDestroyed()) {
+    saveBounds(overlayWindow.getBounds());
+  }
+  resizeState = null;
 });
 
 ipcMain.on('wuwa:sync-state', (event, snapshot) => {

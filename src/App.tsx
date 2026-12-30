@@ -177,6 +177,9 @@ export function App() {
         case 'bounds-changed':
           updateOverlay({ width: cmd.width, height: cmd.height });
           break;
+        case 'resize-updated':
+          updateOverlay({ width: cmd.width, height: cmd.height, scale: cmd.scale });
+          break;
         case 'fit-to-content':
           setFitTrigger((n) => n + 1);
           break;
@@ -249,6 +252,7 @@ export function App() {
           onReset={resetPlayback}
           onToggleLock={handleToggleLock}
           onSelectStep={(idx) => setActiveStepIndex(idx)}
+          onChangeHudOpacity={(hudOpacity) => updateOverlay({ hudOpacity })}
         />
       </div>
     );

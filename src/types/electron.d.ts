@@ -9,6 +9,7 @@ export type OverlayCommand =
   | { type: 'lock-changed'; locked: boolean }
   | { type: 'visibility-changed'; visible: boolean }
   | { type: 'bounds-changed'; width: number; height: number }
+  | { type: 'resize-updated'; width: number; height: number; scale: number }
   | { type: 'fit-to-content' };
 
 export interface WuWaOverlayAPI {
@@ -27,6 +28,14 @@ export interface WuWaOverlayAPI {
   startOverlayDrag: () => void;
   updateOverlayDrag: () => void;
   endOverlayDrag: () => void;
+  startOverlayResize: (payload: {
+    mode: 'right' | 'bottom' | 'corner';
+    startScale: number;
+    startCardHeight: number;
+    layout: string;
+  }) => void;
+  updateOverlayResize: () => void;
+  endOverlayResize: () => void;
   syncState: (snapshot: PersistedSnapshot) => void;
   requestInitialState: () => Promise<PersistedSnapshot | null>;
   updateHotkeys: (overlay: OverlaySettings) => Promise<{ ok: boolean; failed: string[] }>;

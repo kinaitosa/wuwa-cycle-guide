@@ -71,6 +71,7 @@ export function DamageCalcPage({ onGoToResonatorSpec }: DamageCalcPageProps = {}
   const [enemyLevel, setEnemyLevel] = useState<number>(90);
   const [enemyResPct, setEnemyResPct] = useState<number>(10);
   const [includePartyBuffs, setIncludePartyBuffs] = useState<boolean>(true);
+  const [customCycleSec, setCustomCycleSec] = useState<number | null>(null);
 
   const [selectedSkillId, setSelectedSkillId] = useState<string>('');
   const [observedInput, setObservedInput] = useState<string>('');
@@ -86,10 +87,12 @@ export function DamageCalcPage({ onGoToResonatorSpec }: DamageCalcPageProps = {}
   const echoOcr: EchoOcrStats = targetSpec?.echoOcr ?? createEmptyEchoOcrStats();
   const hasEchoStats = hasSavedEchoOcr(targetSpec?.echoOcr);
 
-  const totalCycleSec = useMemo(() => {
+  const autoCycleSec = useMemo(() => {
     const sum = activeRotation.loopSteps.reduce((acc, s) => acc + (s.estimatedSec || 5), 0);
     return Math.max(10, Number(sum.toFixed(1)));
   }, [activeRotation.loopSteps]);
+
+  const totalCycleSec = customCycleSec ?? autoCycleSec;
 
   const calc = useMemo(
     () =>
@@ -592,14 +595,57 @@ export function DamageCalcPage({ onGoToResonatorSpec }: DamageCalcPageProps = {}
 
               {/* Sustained / 1-Cycle Total & DPS Card */}
               <div className="bg-gradient-to-br from-[#141c32] to-[#112430] border border-sky-500/40 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] rounded-2xl p-4 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-200">
                     <Activity className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
                     지속딜 · 1사이클 종합 지표
                   </span>
-                  <span className="font-display text-[11px] px-2 py-0.5 rounded bg-sky-500/18 text-sky-200 border border-sky-400/40 whitespace-nowrap">
-                    사이클 {totalCycleSec}초 기준
-                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      aria-pressed={customCycleSec === null}
+                      onClick={() => setCustomCycleSec(null)}
+                      className={`px-2 py-0.5 rounded font-display text-[10px] border cursor-pointer whitespace-nowrap transition-colors duration-150 ${
+                        customCycleSec === null
+                          ? 'bg-sky-500/22 text-sky-100 border-sky-400/60 font-bold'
+                          : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+                      }`}
+                      title="현재 선택된 파티 사이클의 스텝 초수 합계를 자동 반영합니다"
+                    >
+                      자동 {autoCycleSec}s
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={customCycleSec === 25}
+                      onClick={() => setCustomCycleSec(25)}
+                      className={`px-2 py-0.5 rounded font-display text-[10px] border cursor-pointer whitespace-nowrap transition-colors duration-150 ${
+                        customCycleSec === 25
+                          ? 'bg-amber-500/20 text-amber-200 border-amber-400/55 font-bold'
+                          : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+                      }`}
+                      title="표준 공명 해방 쿨타임 25초 기준으로 DPS를 비교합니다"
+                    >
+                      25초 표준
+                    </button>
+                    <div className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-950/80 border border-slate-700">
+                      <input
+                        type="number"
+                        min={10}
+                        max={60}
+                        step={0.5}
+                        value={totalCycleSec}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          if (Number.isFinite(v) && v >= 10 && v <= 60) {
+                            setCustomCycleSec(v);
+                          }
+                        }}
+                        aria-label="사이클 시간 직접 입력(초)"
+                        className="w-11 bg-transparent text-right font-display text-[11px] font-bold text-sky-200 focus:outline-none"
+                      />
+                      <span className="font-display text-[10px] text-slate-400">s</span>
+                    </div>
+                  </div>
                 </div>
                 <div className="text-xs text-slate-300">
                   주력기 조합 기준 1사이클 총 기대 피해량 및 초당 DPS 추정치

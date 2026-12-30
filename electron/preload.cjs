@@ -15,6 +15,9 @@ contextBridge.exposeInMainWorld('wuwaOverlay', {
   startOverlayDrag: () => ipcRenderer.send('wuwa:start-overlay-drag'),
   updateOverlayDrag: () => ipcRenderer.send('wuwa:update-overlay-drag'),
   endOverlayDrag: () => ipcRenderer.send('wuwa:end-overlay-drag'),
+  startOverlayResize: (payload) => ipcRenderer.send('wuwa:start-overlay-resize', payload),
+  updateOverlayResize: () => ipcRenderer.send('wuwa:update-overlay-resize'),
+  endOverlayResize: () => ipcRenderer.send('wuwa:end-overlay-resize'),
   syncState: (snapshot) => ipcRenderer.send('wuwa:sync-state', snapshot),
   requestInitialState: () => ipcRenderer.invoke('wuwa:get-state'),
   updateHotkeys: (overlaySettings) =>

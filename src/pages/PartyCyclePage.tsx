@@ -1098,6 +1098,77 @@ export function PartyCyclePage({
             </div>
           </div>
 
+          {/* Quick Overlay Transparency Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[11px]">
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400 whitespace-nowrap">전체 투명도:</span>
+              <input
+                type="range"
+                min={0.25}
+                max={1}
+                step={0.05}
+                value={overlay.hudOpacity ?? 1}
+                onChange={(e) => updateOverlay({ hudOpacity: Number(e.target.value) })}
+                aria-label="오버레이 전체 투명도"
+                className="w-24 accent-sky-400 cursor-pointer"
+              />
+              <span className="font-display text-sky-300 w-9 text-right">
+                {Math.round((overlay.hudOpacity ?? 1) * 100)}%
+              </span>
+              <div className="flex items-center gap-1">
+                {[1, 0.8, 0.6, 0.4].map((v) => {
+                  const active = Math.abs((overlay.hudOpacity ?? 1) - v) < 0.03;
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => updateOverlay({ hudOpacity: v })}
+                      className={`px-1.5 py-0.5 rounded font-display text-[10px] border cursor-pointer transition-colors duration-150 ${
+                        active
+                          ? 'bg-sky-500/22 text-sky-200 border-sky-400/60 font-bold'
+                          : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+                      }`}
+                    >
+                      {Math.round(v * 100)}%
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400 whitespace-nowrap">배경 불투명도:</span>
+              <input
+                type="range"
+                min={0}
+                max={0.98}
+                step={0.02}
+                value={overlay.opacity}
+                onChange={(e) => updateOverlay({ opacity: Number(e.target.value) })}
+                aria-label="오버레이 배경 불투명도"
+                className="w-20 accent-emerald-400 cursor-pointer"
+              />
+              <span className="font-display text-emerald-300 w-9 text-right">
+                {Math.round(overlay.opacity * 100)}%
+              </span>
+              <button
+                type="button"
+                aria-pressed={overlay.opacity <= 0.02}
+                onClick={() =>
+                  updateOverlay({ opacity: overlay.opacity <= 0.02 ? 0.88 : 0 })
+                }
+                className={`px-2 py-0.5 rounded text-[10px] border whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+                  overlay.opacity <= 0.02
+                    ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/55 font-semibold'
+                    : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+                }`}
+              >
+                배경 0%
+              </button>
+            </div>
+          </div>
+
           {/* Simulated Game Backdrop */}
           <div className="rounded-xl p-4 border border-slate-700/70 bg-[radial-gradient(circle_at_25%_20%,rgba(56,189,248,0.16),transparent_45%),radial-gradient(circle_at_80%_75%,rgba(250,204,21,0.12),transparent_45%),linear-gradient(135deg,#0f172a,#1e293b)]">
             <OverlayHud

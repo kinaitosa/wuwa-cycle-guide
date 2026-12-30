@@ -357,19 +357,36 @@ export function OverlaySettingsPage() {
               </div>
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-slate-300">배경 불투명도</span>
+                  <span className="text-slate-300">전체 투명도 (HUD 전체)</span>
                   <span className="font-display text-sky-300">
+                    {Math.round((overlay.hudOpacity ?? 1) * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0.25}
+                  max={1}
+                  step={0.05}
+                  value={overlay.hudOpacity ?? 1}
+                  onChange={(e) => updateOverlay({ hudOpacity: Number(e.target.value) })}
+                  className="w-full accent-sky-400 cursor-pointer"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-slate-300">배경 불투명도 (0% = 완전 투명)</span>
+                  <span className="font-display text-emerald-300">
                     {Math.round(overlay.opacity * 100)}%
                   </span>
                 </div>
                 <input
                   type="range"
-                  min={0.35}
+                  min={0}
                   max={0.98}
                   step={0.02}
                   value={overlay.opacity}
                   onChange={(e) => updateOverlay({ opacity: Number(e.target.value) })}
-                  className="w-full accent-sky-400 cursor-pointer"
+                  className="w-full accent-emerald-400 cursor-pointer"
                 />
               </div>
             </div>
