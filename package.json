@@ -1,0 +1,66 @@
+{
+  "name": "wuwa-cycle-guide",
+  "private": true,
+  "version": "0.1.0",
+  "description": "명조(Wuthering Waves) 사용자 스펙·보유 현황 기반 사이클 가이드 및 인게임 투명 오버레이 HUD",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5175",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "desktop": "npm.cmd run build && electron .",
+    "dist:win": "npm.cmd run build && electron-builder --win portable dir"
+  },
+  "build": {
+    "appId": "com.wuwacycleguide.app",
+    "productName": "WuWa Cycle Guide",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "dir",
+          "arch": ["x64"]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "WuWa-Cycle-Guide-${version}-Portable.exe"
+    }
+  },
+  "dependencies": {
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.9",
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.7"
+  }
+}

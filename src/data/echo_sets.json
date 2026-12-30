@@ -1,0 +1,1150 @@
+[
+  {
+    "version": "1.X 버전",
+    "name": "야밤의 서리",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "응결 피해가 10% 증가된다",
+      "5set": "일반 공격이나 강공격을 사용하면, 응결 피해가 10% 증가, 해당 효과는 3스택 중첩이 가능하며, 15초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriIce.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000044,
+        "name": "반디의 군세",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_994_UI.webp"
+      },
+      {
+        "id": 6000049,
+        "name": "경전차 로봇",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_9995_UI.webp"
+      },
+      {
+        "id": 6000051,
+        "name": "딩동동",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_9993_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "1.X 버전",
+    "name": "솟구치는 용암",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "용융 피해가 10% 증가된다",
+      "5set": "공명 스킬 사용 시, 용융 피해가 30% 증가되며, 15초 동안 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriFire.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000050,
+        "name": "신호등 로봇",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_9992_UI.webp"
+      },
+      {
+        "id": 6000054,
+        "name": "용암 벌레",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_322_UI.webp"
+      },
+      {
+        "id": 6000081,
+        "name": "거대 인형",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_121_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "1.X 버전",
+    "name": "울려퍼지는 뇌음",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "전도 피해가 10% 증가된다",
+      "5set": "강공격 또는 공명 스킬 사용 시, 전도 피해가 15% 증가된다, 해당 효과는 2스택 중첩이 가능하다, 각 스택당 15초 동안 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriThunder.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000039,
+        "name": "천둥의 비늘",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_221_UI.webp"
+      },
+      {
+        "id": 6000050,
+        "name": "신호등 로봇",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_9992_UI.webp"
+      },
+      {
+        "id": 6000057,
+        "name": "용비늘의 기축",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_325_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "1.X 버전",
+    "name": "스쳐가는 바람",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "기류 피해가 10% 증가된다",
+      "5set": "변주 스킬을 사용하여 등장 시, 기류 피해가 30% 증가하고, 15초 동안 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriWind.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000038,
+        "name": "어린 원숭이",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_988_UI.webp"
+      },
+      {
+        "id": 6000040,
+        "name": "까부는 원숭이",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_989_UI.webp"
+      },
+      {
+        "id": 6000043,
+        "name": "폭주의 고릴라",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_996_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "1.X 버전",
+    "name": "빛나는 별",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "회절 피해가 10% 증가된다",
+      "5set": "변주 스킬을 사용하여 등장 시, 회절 피해가 30% 증가하고, 15초 동안 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriLight.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000045,
+        "name": "애곡하는 아익스",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_997_UI.webp"
+      },
+      {
+        "id": 6000049,
+        "name": "경전차 로봇",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_9995_UI.webp"
+      },
+      {
+        "id": 6000051,
+        "name": "딩동동",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_9993_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "1.X 버전",
+    "name": "빛을 삼키는 해",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "인멸 피해가 10% 증가된다",
+      "5set": "일반 공격 또는 강공격 사용 시, 인멸 피해가 7.5% 증가하고, 해당 효과는 4스택 중첩이 가능하며, 15초 동안 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriDark.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000042,
+        "name": "크라운리스",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_9991_UI.webp"
+      },
+      {
+        "id": 6000047,
+        "name": "쮸쮸복어",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_971_UI.webp"
+      },
+      {
+        "id": 6000053,
+        "name": "무망자",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_998_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "1.X 버전",
+    "name": "찬란한 광휘",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "치료 효과가 10% 증가된다",
+      "5set": "파티원 치료 시, 파티 전체의 공격력이 15% 증가하며, 30초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriCure.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000040,
+        "name": "까부는 원숭이",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_989_UI.webp"
+      },
+      {
+        "id": 6000055,
+        "name": "피그미타조",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_326_UI.webp"
+      },
+      {
+        "id": 6000060,
+        "name": "돌아갈 곳이 없는 오류",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_350_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "1.X 버전",
+    "name": "떠오르는 구름",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "공명 효율이 10% 증가된다",
+      "5set": "반주 스킬을 사용한 후, 다음에 등장하는 공명자의 공격력이 22.5% 증가하며, 15초 동안 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriCloud.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000041,
+        "name": "결정화 전갈",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_987_UI.webp"
+      },
+      {
+        "id": 6000046,
+        "name": "트랜스카",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_970_UI.webp"
+      },
+      {
+        "id": 6000052,
+        "name": "음험한 백로",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_995_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "1.X 버전",
+    "name": "끊임없는 잔향",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "공격력이 10% 증가된다",
+      "5set": "출전 시, 자신의 공격력이 1.5초마다 5% 증가하며, 해당 효과는 최대 4스택까지 중첩된다. 반주 스킬 피해가 60% 증가된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriAttack.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000038,
+        "name": "어린 원숭이",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_988_UI.webp"
+      },
+      {
+        "id": 6000041,
+        "name": "결정화 전갈",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_987_UI.webp"
+      },
+      {
+        "id": 6000048,
+        "name": "조립식 로봇",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_993_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "냉철한 결단",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "공명 스킬 피해가 12% 증가된다",
+      "5set": "공명 스킬 발동 시, 자신의 응결 피해가 22.5% 증가되고, 15초간 지속된다. 공명 해방 발동 시, 자신의 공명 스킬 피해가 18% 증가되고, 5초간 지속되며, 최대 2스택 중첩이 가능하다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriIceUltimateSkill.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000061,
+        "name": "갈기늑대 · 바람",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31037_UI.webp"
+      },
+      {
+        "id": 6000065,
+        "name": "유령 인형 · 레프",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31041_UI.webp"
+      },
+      {
+        "id": 6000066,
+        "name": "유령 인형 · 라잇",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31042_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "영원의 광채",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "회절 피해가 10% 증가된다",
+      "5set": "캐릭터가 적에게 「광학 효과」를 추가 시, 자신의 크리티컬이 20% 증가되고 15초간 지속된다. 「광학 효과」가 10스택인 적을 공격 시, 자신의 회절 피해 보너스가 15% 증가되고 15초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriLightError.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000063,
+        "name": "갈기늑대 · 서리",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31039_UI.webp"
+      },
+      {
+        "id": 6000064,
+        "name": "유령 인형 · 헤드",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31040_UI.webp"
+      },
+      {
+        "id": 6000067,
+        "name": "페이 이그니스",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31043_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "어둠의 장막",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "인멸 피해가 10% 증가된다",
+      "5set": "캐릭터의 반주 스킬이 발동되면서 퇴장 시, 추가로 주변 적에게 480%의 인멸 피해를 입히며 다음에 등장하는 캐릭터의 인멸 속성 피해 보너스를 15% 증가시키고 15초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriDarkAssist.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000062,
+        "name": "갈기늑대 · 천둥",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31038_UI.webp"
+      },
+      {
+        "id": 6000063,
+        "name": "갈기늑대 · 서리",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31039_UI.webp"
+      },
+      {
+        "id": 6000067,
+        "name": "페이 이그니스",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31043_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "하늘의 합주곡",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "공명 효율이 10% 증가된다",
+      "5set": "현재 캐릭터의 협동 공격이 입히는 피해가 80% 증가된다. 협동 공격으로 적 명중 시 크리티컬이 발생할 경우, 파티 내 등장 캐릭터의 공격력이 20% 증가되고, 4초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriCooperate.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000061,
+        "name": "갈기늑대 · 바람",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31037_UI.webp"
+      },
+      {
+        "id": 6000062,
+        "name": "갈기늑대 · 천둥",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31038_UI.webp"
+      },
+      {
+        "id": 6000068,
+        "name": "구름 바다 요정",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31044_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "파도에 맞선 용기",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "공명 효율이 10% 증가된다",
+      "5set": "캐릭터의 공격력이 15% 증가되고, 공명 효율이 250%에 도달한 후 현재 캐릭터의 전체 속성 피해가 30% 증가된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriEnergy.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000064,
+        "name": "유령 인형 · 헤드",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31040_UI.webp"
+      },
+      {
+        "id": 6000065,
+        "name": "유령 인형 · 레프",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31041_UI.webp"
+      },
+      {
+        "id": 6000066,
+        "name": "유령 인형 · 라잇",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31042_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "끝없는 하늘",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "기류 피해가 10% 증가된다",
+      "5set": "캐릭터가 적에게 「풍식 효과」를 추가할 경우, 파티 내 캐릭터의 기류 피해가 15% 증가되고, 자신의 기류 피해가 추가로 15% 증가되며, 20초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriWindError.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000096,
+        "name": "조각상을 재구성하는 돌멩이",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32031_UI.webp"
+      },
+      {
+        "id": 6000097,
+        "name": "소용돌이 곰",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32032_UI.webp"
+      },
+      {
+        "id": 6000098,
+        "name": "라 과디어",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31052_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "영광이 깃든 바람",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "기류 피해가 10% 증가된다",
+      "5set": "캐릭터가 공격으로 「풍식 효과」가 있는 목표 명중 시, 자신의 크리티컬이 10% 증가되고, 기류 피해 보너스가 30% 증가되며, 10초간 지속된다."
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriWindErrorA.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000100,
+        "name": "사체르도스",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31054_UI.webp"
+      },
+      {
+        "id": 6000103,
+        "name": "드레이크 · 응결",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31057_UI.webp"
+      },
+      {
+        "id": 6000104,
+        "name": "카피타네우스",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32033_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "울부짖는 늑대의 불꽃",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "용융 피해가 10% 증가된다",
+      "5set": "공명 해방 발동 시, 파티 내 캐릭터의 용융 피해가 15% 증가되고, 자신의 공명 해방 피해가 20% 증가되며, 35초간 지속된다."
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriFireUltimateSkill.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000098,
+        "name": "라 과디어",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31052_UI.webp"
+      },
+      {
+        "id": 6000099,
+        "name": "사지타리오",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31053_UI.webp"
+      },
+      {
+        "id": 6000101,
+        "name": "드레이크 · 기류",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31055_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "뒤틀린 피안의 꿈",
+    "pieces": [
+      3
+    ],
+    "effects": {
+      "3set": "캐릭터의 공명 에너지가 0일 시, 자신의 크리티컬이 20% 증가되고, 에코 어빌리티 피해 보너스가 35% 증가된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriDarkVision.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000067,
+        "name": "페이 이그니스",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31043_UI.webp"
+      },
+      {
+        "id": 6000079,
+        "name": "유령 인형",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32028_UI.webp"
+      },
+      {
+        "id": 6000115,
+        "name": "악몽 · 헤카테",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_34016_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "영광의 칼날로 만들어진 왕관",
+    "pieces": [
+      3
+    ],
+    "effects": {
+      "3set": "캐릭터가 실드 획득 시, 자신의 공격력이 6% 증가되고 크리티컬 피해가 4% 증가된다. 해당 효과는 최대 5스택까지 중첩이 가능하며, 4초간 지속되고 0.5초마다 1회 발생할 수 있다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriShield.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000094,
+        "name": "유약 암괴",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31050_UI.webp"
+      },
+      {
+        "id": 6000097,
+        "name": "소용돌이 곰",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32032_UI.webp"
+      },
+      {
+        "id": 6000121,
+        "name": "거짓의 신왕",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_34017_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "만물의 숨결에 비롯된 울림",
+    "pieces": [
+      3
+    ],
+    "effects": {
+      "3set": "캐릭터가 에코 어빌리티 발동 시, 자신의 강공격 피해 보너스가 30% 증가되고 4초간 지속된다. 파티 내 캐릭터의 에코 어빌리티 피해 보너스가 4% 증가되고, 최대 4스택 중첩이 가능하며 30초간 지속된다. 같은 이름의 에코일 시 해당 효과는 1회만 발생할 수 있으며, 효과 종료 시 같은 이름의 에코의 기록은 리셋되고, 4스택까지 중첩 시 에코 어빌리티를 발동할 경우 지속시간은 리셋된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriSupport.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000093,
+        "name": "금석 암괴",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31049_UI.webp"
+      },
+      {
+        "id": 6000096,
+        "name": "조각상을 재구성하는 돌멩이",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32031_UI.webp"
+      },
+      {
+        "id": 6000116,
+        "name": "공명의 메아리 · 펜리코",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_34015_2_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "불타는 깃털을 펼친 사냥꾼의 그림자",
+    "pieces": [
+      3
+    ],
+    "effects": {
+      "3set": "캐릭터가 에코 어빌리티 피해를 입힐 시, 강공격 피해의 크리티컬이 20% 증가되고 6초간 지속된다. 강공격 피해를 입힐 시, 에코 어빌리티 피해의 크리티컬이 20% 증가되고 6초간 지속된다. 두 가지 효과를 동시에 보유 시, 자신의 용융 피해가 16% 증가된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriFireA.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000068,
+        "name": "구름 바다 요정",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31044_UI.webp"
+      },
+      {
+        "id": 6000112,
+        "name": "케라사우르스",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31062_UI.webp"
+      },
+      {
+        "id": 6000120,
+        "name": "코로사우루스",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32044_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "2.X 버전",
+    "name": "운명을 붕괴시키는 현",
+    "pieces": [
+      3
+    ],
+    "effects": {
+      "3set": "캐릭터가 적에게 「암흑 효과」 추가 시, 자신의 공격력이 20% 증가되고 공명 해방 피해 보너스가 30% 증가되며 5초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriQianXiao.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000077,
+        "name": "글라디우스 귀족",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32026_UI.webp"
+      },
+      {
+        "id": 6000109,
+        "name": "드레이크 · 인멸",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31060_UI.webp"
+      },
+      {
+        "id": 6000167,
+        "name": "공명의 메아리 · 명식 · 레비아탄",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_34020_1_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "역광 속 눈부신 서약",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "회절 피해가 10% 증가된다",
+      "5set": "캐릭터가 반주 스킬 발동 후, 다음번 변주 스킬로 등장하는 캐릭터의 공격력이 15% 증가된다. 조화도 파괴 증폭 1pt 당 공격력을 추가로 0.3% 증가시키고, 최대 15%까지 증가시키며, 15초간 지속된다. 다른 캐릭터로 전환하면 해당 효과는 즉시 종료된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriLightWeakness.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000175,
+        "name": "파종 호박벌",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31077_UI.webp"
+      },
+      {
+        "id": 6000177,
+        "name": "바위거미 S4형",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31079_UI.webp"
+      },
+      {
+        "id": 6000178,
+        "name": "삐리릭",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31082_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "빛을 쫓는 별의 고리",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "치료 효과가 10% 증가된다",
+      "5set": "캐릭터가 파티원 치료 시, 자신의 부조화 수치 누적 효율 1% 당 파티 내 캐릭터의 공격력을 0.2% 증가시키고, 최대 25%까지 증가시키며, 4초간 지속된다. 같은 이름의 효과는 중첩이 불가하다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriCureWeakness.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000174,
+        "name": "전율하는 전사",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31074_UI.webp"
+      },
+      {
+        "id": 6000176,
+        "name": "바위 호박벌",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31078_UI.webp"
+      },
+      {
+        "id": 6000177,
+        "name": "바위거미 S4형",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31079_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "흐르는 금빛 속 진리의 답",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "회절 피해가 10% 증가된다",
+      "5set": "캐릭터가 일반 공격으로 피해를 입힐 시, 자신의 회절 피해가 10% 증가되고, 해당 효과는 3스택 중첩이 가능하며, 5초간 지속된다. 3스택까지 중첩 시, 공명 해방을 발동할 경우 일반 공격 피해 보너스가 40% 증가된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriAttackWeakness.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000175,
+        "name": "파종 호박벌",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31077_UI.webp"
+      },
+      {
+        "id": 6000176,
+        "name": "바위 호박벌",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31078_UI.webp"
+      },
+      {
+        "id": 6000178,
+        "name": "삐리릭",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31082_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "긴 여정을 떠나는 별",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "용융 피해가 10% 증가된다",
+      "5set": "캐릭터가 적에게 「불꽃 효과」 혹은 「조화 파동 · 이탈」 추가 시, 자신의 크리티컬이 20% 증가되고 용융 피해가 20% 증가되며, 8초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriFireA1.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000177,
+        "name": "바위거미 S4형",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31079_UI.webp"
+      },
+      {
+        "id": 6000180,
+        "name": "트윈 노바 · 콜라사르 블레이드",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32050_UI.webp"
+      },
+      {
+        "id": 6000191,
+        "name": "시길룸",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_34025_0_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "오색찬란한 거품",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "용융 피해가 10% 증가된다",
+      "5set": "캐릭터가 적에게 「불꽃 효과」 추가 시, 자신은 다음과 같은 효과를 획득한다. 용융 피해가 10% 증가되고, 15초간 지속된다. 지속 시간 내에 반주 스킬 발동 후, 다음 변주 스킬을 발동하여 등장하는 캐릭터의 용융 피해를 25% 증가시키고, 15초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriFireA2.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000174,
+        "name": "전율하는 전사",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31074_UI.webp"
+      },
+      {
+        "id": 6000178,
+        "name": "삐리릭",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31082_UI.webp"
+      },
+      {
+        "id": 6000179,
+        "name": "트윈 노바 · 네뷸러스 캐논",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32049_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "함의의 소리를 따라",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "기류 피해가 10% 증가된다",
+      "5set": "캐릭터가 에코 어빌리티 피해 입힐 시, 에코 어빌리티 피해의 크리티컬이 20% 증가되고 자신의 기류 피해가 15% 증가되며 5초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriWindVision.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000175,
+        "name": "파종 호박벌",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31077_UI.webp"
+      },
+      {
+        "id": 6000176,
+        "name": "바위 호박벌",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31078_UI.webp"
+      },
+      {
+        "id": 6000178,
+        "name": "삐리릭",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31082_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "소리 없이 내려앉은 기도의 눈",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "응결 피해가 10% 증가된다",
+      "5set": "캐릭터가 목표에게 「서리 효과」 추가 시, 응결 피해가 10% 증가되고, 15초간 지속된다. 자신이 「강설」 효과를 획득하고 15초간 지속되며, 해당 효과는 25초마다 1회 발생할 수 있다. 「강설」 효과 보유 시, 다음과 같은 효과를 획득한다. · 캐릭터가 공명 해방 피해를 입힐 시, 「강설」 효과를 제거하고 자신의 크리티컬을 25% 증가시키며, 6초간 지속된다. 해당 효과 지속 기간 동안 캐릭터가 공명 해방 피해를 입힐 시, 지속 시간은 4초 연장되고 0.5초마다 1회 발생할 수 있다. 매번 「강설」 효과 제거 후, 해당 효과는 최대 6회 발생할 수 있다. · 캐릭터가 반주 스킬 발동 시, 「강설」 효과를 제거하고 다음번 변주 스킬로 등장하는 캐릭터의 응결 피해를 25% 증가시키며 15초간 지속된다. 매번 「강설」 효과 제거 시, 위의 효과는 동시에 1개만 발생할 수 있다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriIceA1.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000174,
+        "name": "전율하는 전사",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31074_UI.webp"
+      },
+      {
+        "id": 6000183,
+        "name": "아이언후프",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32053_UI.webp"
+      },
+      {
+        "id": 6000187,
+        "name": "서리의 기생갑",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32057_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "마음을 엮은 꿈의 그림자",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "공격력이 10% 증가된다",
+      "5set": "캐릭터가 목표에게 「조화 파동 · 이탈」 혹은 「조화 밀집 · 이탈」 추가 시, 파티 내 캐릭터의 조화도 파괴 증폭이 20 증가되고, 30초간 지속된다. 같은 이름의 효과는 중첩이 불가하다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriSupport1.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000175,
+        "name": "파종 호박벌",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31077_UI.webp"
+      },
+      {
+        "id": 6000176,
+        "name": "바위 호박벌",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31078_UI.webp"
+      },
+      {
+        "id": 6000181,
+        "name": "플로라 메카 레인디어",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_32051_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "꿈을 깨뜨리는 망령의 악몽",
+    "pieces": [
+      1
+    ],
+    "effects": {
+      "1set": "캐릭터가 적에게 「해킹 · 이탈」 추가 시, 자신의 일반 공격 피해 보너스와 강공격 피해 보너스가 35% 증가되며 15초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriAdam.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000201,
+        "name": "공명의 메아리 · 악몽 아담 · 스매셔",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_34029_1_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "내려앉은 깃털의 노래",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "공명 효율이 10% 증가된다",
+      "5set": "캐릭터가 적에게 「암흑 효과」 추가 시, 「현령의 깃털」을 획득한다. 자신의 크리티컬이 20% 증가되고 강공격 피해 보너스가 35% 증가되며 15초간 지속된다. 캐릭터가 적에게 「서리 효과」 추가 시, 「중명조의 깃털」을 획득한다. 자신의 공명 효율 1% 당 파티 내 캐릭터의 공격력이 0.1% 증가되고 최대 25%까지 증가되며, 10초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriYangyang.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000202,
+        "name": "분해된 전사",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31090_UI.webp"
+      },
+      {
+        "id": 6000206,
+        "name": "심월 인형 · 희(喜)",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31094_UI.webp"
+      },
+      {
+        "id": 6000212,
+        "name": "안개 수존 · 몸",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31100_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "악을 씻어내는 마음",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "기류 피해가 10% 증가된다",
+      "5set": "캐릭터가 적에게 「조화 밀집 · 이탈」 추가 시, 자신의 크리티컬 피해가 20% 증가되고 기류 피해가 30% 증가되며 15초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriQingxiao.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000205,
+        "name": "금정후",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31093_UI.webp"
+      },
+      {
+        "id": 6000207,
+        "name": "심월 인형 · 노(怒)",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31095_UI.webp"
+      },
+      {
+        "id": 6000208,
+        "name": "심월 인형 · 우(憂)",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31096_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "황천길을 밝히는 등불",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "HP가 10% 증가된다",
+      "5set": "캐릭터가 실드 획득 시, 자신의 크리티컬이 5% 증가된다. 해당 효과는 최대 4스택 중첩이 가능하고 5초간 지속되며 0.5초마다 1회 발생할 수 있다. 최대 스택까지 중첩 시, 자신이 입히는 용융 피해가 15% 증가된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriJingran.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000203,
+        "name": "자정후",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31091_UI.webp"
+      },
+      {
+        "id": 6000204,
+        "name": "석정후",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31092_UI.webp"
+      },
+      {
+        "id": 6000210,
+        "name": "심월 인형 · 비(悲)",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31098_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "꿈으로 세상을 비추는 마음",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "전도 피해가 10% 증가된다",
+      "5set": "캐릭터가 목표에게 「전자 효과」 추가 시, 혹은 자신이 합일을 획득하거나 합일에 대응할 시, 자신의 크리티컬이 15% 증가되고, 전도 피해가 22.5% 증가되며, 30초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriXin.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000206,
+        "name": "심월 인형 · 희(喜)",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31094_UI.webp"
+      },
+      {
+        "id": 6000212,
+        "name": "안개 수존 · 몸",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31100_UI.webp"
+      },
+      {
+        "id": 6000213,
+        "name": "안개 수존 · 머리",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31101_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "거울 그림자에 번개가 스치는 찰나",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "전도 피해가 10% 증가된다",
+      "5set": "캐릭터가 목표에게 「전자 효과」 추가 시, 자신은 다음과 같은 효과를 획득한다. 전도 피해가 10% 증가되고, 15초간 지속된다. 지속 시간 내에 반주 스킬 발동 후, 다음 변주 스킬을 발동하여 등장하는 캐릭터의 전도 피해를 25% 증가시키고, 15초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriThunderError.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000203,
+        "name": "자정후",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31091_UI.webp"
+      },
+      {
+        "id": 6000204,
+        "name": "석정후",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31092_UI.webp"
+      },
+      {
+        "id": 6000205,
+        "name": "금정후",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31093_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "3.X 버전",
+    "name": "추억에 붉게 물든 꽃",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "치료 효과가 10% 증가된다",
+      "5set": "캐릭터가 파티원 치료 시, 파티 내 캐릭터의 공격력이 10% 증가되고, 30초간 지속된다. 같은 이름의 효과는 중첩이 불가하다. 해당 효과 지속 기간 동안, 캐릭터가 합일을 획득하거나 합일에 대응할 시, 공격력이 추가로 15% 증가된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriCureA.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000207,
+        "name": "심월 인형 · 노(怒)",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31095_UI.webp"
+      },
+      {
+        "id": 6000209,
+        "name": "심월 인형 · 사(思)",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31097_UI.webp"
+      },
+      {
+        "id": 6000210,
+        "name": "심월 인형 · 비(悲)",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31098_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "4.X 버전",
+    "name": "욕망의 핏빛 가시관",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "용융 피해가 10% 증가된다",
+      "5set": "캐릭터가 자신에게 치료를 제공할 시, 「휴전」을 획득하고, 10초간 지속된다. 캐릭터가 적에게 「조화 유지 · 이탈」 추가 시, 자신은 「탐욕」을 획득하고, 10초간 지속된다. 자신이 「휴전」과 「탐욕」을 동시에 보유할 시, 반주 스킬을 발동한 후 「휴전」과 「탐욕」이 제거되고, 다음 변주 스킬로 등장하는 캐릭터의 공격력을 40% 증가시키고, 15초간 지속된다. 다른 캐릭터로 전환하면 해당 효과는 즉시 종료된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriFireA3.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000227,
+        "name": "미라벨 MBD-01",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31107_UI.webp"
+      },
+      {
+        "id": 6000229,
+        "name": "떠도는 광부 · 파손",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31109_UI.webp"
+      },
+      {
+        "id": 6000231,
+        "name": "R8-DIO LDR600 · 파손",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31111_UI.webp"
+      }
+    ]
+  },
+  {
+    "version": "4.X 버전",
+    "name": "내일을 품은 맹세",
+    "pieces": [
+      2,
+      5
+    ],
+    "effects": {
+      "2set": "치료 효과가 10% 증가된다",
+      "5set": "캐릭터가 파티원 치료 시, 자신이 「해 질 무렵」을 획득하며, 3초간 지속된다. 자신의 HP를 차감할 때마다 「동틀 무렵」을 획득하며, 3초간 지속된다. 자신이 「해 질 무렵」과 「동틀 무렵」을 동시에 보유 시, 「해 질 무렵」과 「동틀 무렵」을 제거하고, 자신의 공명 효율 0.1% 당 근처 파티 내 캐릭터의 전체 속성 피해를 0.01% 증가시키고, 최대 25%까지 증가시키며, 30초간 지속된다"
+    },
+    "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriCureA1.webp",
+    "sampleEchoes": [
+      {
+        "id": 6000226,
+        "name": "딥 디거",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31106_UI.webp"
+      },
+      {
+        "id": 6000228,
+        "name": "떠도는 광부",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31108_UI.webp"
+      },
+      {
+        "id": 6000230,
+        "name": "R8-DIO LDR600",
+        "iconUrl": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterGoods160/T_IconMonsterGoods160_31110_UI.webp"
+      }
+    ]
+  }
+]

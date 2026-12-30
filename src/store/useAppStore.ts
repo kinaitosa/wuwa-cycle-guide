@@ -1,0 +1,722 @@
+import { create } from 'zustand';
+import { RECOMMENDED_MAIN_ECHO_BY_SET, RESONATORS, RESONATOR_BY_NAME, ROTATIONS_DB } from '../data';
+import {
+  createDefaultSpec,
+  normalizeEchoSetName,
+  normalizeWeaponName,
+  resolveRecommendedMainEcho,
+  synthesizeCustomRotation,
+} from '../engine/cycleEngine';
+import { computeSpecErBreakdown } from '../engine/damageCalculator';
+import { isSustainRole } from '../engine/partyGroups';
+import type {
+  ActionDisplayMode,
+  CyclePhase,
+  InGameKeyBindings,
+  OverlayDisplayToggles,
+  OverlayHotkeys,
+  OverlayLayout,
+  OverlaySettings,
+  PartyRotation,
+  PhaseDisplayMode,
+  ProgressMode,
+  UserResonatorSpec,
+} from '../types/domain';
+import { DEFAULT_KEY_BINDINGS } from '../engine/actionFormatter';
+
+const STORAGE_KEY = 'wuwa-cycle-guide-state-v1';
+
+const STARTER_OWNED = new Set([
+  '파수인',
+  '벨리나',
+  '에이메스',
+  '안나',
+  '모니에',
+  '카를로타',
+  '절지',
+  '카멜리아',
+  '산화',
+  '금희',
+  '장리',
+  '브렌트',
+  '루파',
+  '방랑자·회절',
+  '방랑자·인멸',
+  '방랑자·기류',
+]);
+
+export const DEFAULT_OVERLAY_SETTINGS: OverlaySettings = {
+  layout: 'slots-321',
+  phaseDisplayMode: 'toggle',
+  activePhase: 'loop',
+  progressMode: 'static',
+  actionDisplayMode: 'keybind',
+  keyBindings: { ...DEFAULT_KEY_BINDINGS },
+  opacity: 0.88,
+  scale: 1,
+  width: 560,
+  height: 270,
+  locked: false,
+  visible: false,
+  enableSingleKeyPhaseHotkey: true,
+  displayToggles: {
+    showNotes: false,
+    showSpecBadges: true,
+    showTimer: false,
+    showNames: false,
+    showHeader: true,
+  },
+  hotkeys: {
+    togglePhase: '5',
+    toggleVisible: 'Alt+Q',
+    toggleLock: 'Alt+L',
+    nextStep: 'Alt+D',
+    prevStep: 'Alt+A',
+    toggleTimer: 'Alt+S',
+    resetCycle: 'Alt+R',
+  },
+};
+
+function buildInitialSpecs(): Record<string, UserResonatorSpec> {
+  const map: Record<string, UserResonatorSpec> = {};
+  for (const r of RESONATORS) {
+    const base = createDefaultSpec(r);
+    if (STARTER_OWNED.has(r.name)) {
+      base.owned = true;
+    }
+    map[r.name] = base;
+  }
+  return map;
+}
+
+/**
+ * 자유 3인 편성 슬롯([메인딜, 서브딜, 서폿]) 중 미보유 캐릭터가 있으면
+ * 현재 보유 중인 공명자(최신순·역할 우선)로 자동 치환한다.
+ */
+export function syncCustomMembersWithOwned(
+  current: [string, string, string],
+  specs: Record<string, UserResonatorSpec>,
+): [string, string, string] {
+  const ownedList = RESONATORS.filter((r) => specs[r.name]?.owned).map((r) => r.name);
+  if (ownedList.length === 0) return current;
+
+  const isMain = (name: string) => {
+    const pos = RESONATORS.find((r) => r.name === name)?.ijalki?.position ?? '';
+    return pos.includes('메인');
+  };
+
+  const next: [string, string, string] = [...current] as [string, string, string];
+  const used = new Set<string>();
+
+  // Keep slots that are already owned and unique
+  for (let i = 0; i < 3; i++) {
+    if (specs[next[i]]?.owned && !used.has(next[i])) {
+      used.add(next[i]);
+    } else {
+      next[i] = '';
+    }
+  }
+
+  const pickCandidate = (predicate: (name: string) => boolean): string => {
+    const preferred = ownedList.find((n) => !used.has(n) && predicate(n));
+    if (preferred) return preferred;
+    const anyUnused = ownedList.find((n) => !used.has(n));
+    if (anyUnused) return anyUnused;
+    return ownedList[0];
+  };
+
+  // Fill slot 2 (서포터/힐러) first, then slot 0 (메인딜), then slot 1 (서브딜)
+  if (!next[2]) {
+    next[2] = pickCandidate((n) => isSustainRole(n));
+    used.add(next[2]);
+  }
+  if (!next[0]) {
+    next[0] = pickCandidate((n) => isMain(n) && !isSustainRole(n));
+    used.add(next[0]);
+  }
+  if (!next[1]) {
+    next[1] = pickCandidate((n) => !isSustainRole(n));
+    used.add(next[1]);
+  }
+
+  return next;
+}
+
+export interface PersistedSnapshot {
+  specs: Record<string, UserResonatorSpec>;
+  customRotations: PartyRotation[];
+  selectedRotationId: string;
+  activeGroupId: string | null;
+  groupSlotOverrides: Record<string, { slot2?: string; slot3?: string }>;
+  favoriteGroupIds: string[];
+  customPartyMembers: [string, string, string];
+  overlay: OverlaySettings;
+}
+
+function loadFromLocalStorage(): Partial<PersistedSnapshot> | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as Partial<PersistedSnapshot>;
+  } catch {
+    return null;
+  }
+}
+
+export interface AppState {
+  specs: Record<string, UserResonatorSpec>;
+  customRotations: PartyRotation[];
+  selectedRotationId: string;
+  activeGroupId: string | null;
+  groupSlotOverrides: Record<string, { slot2?: string; slot3?: string }>;
+  favoriteGroupIds: string[];
+  customPartyMembers: [string, string, string];
+  overlay: OverlaySettings;
+  activeStepIndex: number;
+  timerRunning: boolean;
+  stepElapsedSec: number;
+
+  // Actions
+  setResonatorSpec: (name: string, patch: Partial<UserResonatorSpec>) => void;
+  toggleOwned: (name: string) => void;
+  clearAllOwned: () => void;
+  selectRotation: (rotationId: string) => void;
+  selectPartyGroup: (groupId: string) => void;
+  setGroupSlotMember: (groupId: string, slot: 'slot2' | 'slot3', resonatorName: string) => void;
+  toggleFavoriteGroup: (groupId: string) => void;
+  setCustomPartyMember: (slotIndex: 0 | 1 | 2, resonatorName: string) => void;
+  setCustomPartyMembers: (members: [string, string, string]) => void;
+  upsertCustomRotation: (rotation: PartyRotation) => void;
+  deleteCustomRotation: (rotationId: string) => void;
+  purgeUnownedAutoRotations: () => void;
+
+  // Overlay & Playback Actions
+  updateOverlay: (patch: Partial<OverlaySettings>) => void;
+  setOverlayLayout: (layout: OverlayLayout) => void;
+  setPhaseDisplayMode: (mode: PhaseDisplayMode) => void;
+  setActivePhase: (phase: CyclePhase) => void;
+  toggleActivePhase: () => void;
+  setProgressMode: (mode: ProgressMode) => void;
+  setActionDisplayMode: (mode: ActionDisplayMode) => void;
+  setKeyBinding: (key: keyof InGameKeyBindings, value: string) => void;
+  swapLiberationAndEchoKeys: () => void;
+  resetKeyBindings: () => void;
+  toggleDisplayOption: (key: keyof OverlayDisplayToggles) => void;
+  setHotkey: (key: keyof OverlayHotkeys, value: string) => void;
+
+  // Playback state
+  setActiveStepIndex: (idx: number) => void;
+  stepNext: (totalSteps: number) => void;
+  stepPrev: (totalSteps: number) => void;
+  toggleTimer: () => void;
+  tickTimer: (deltaSec: number, stepDurations: number[]) => void;
+  resetPlayback: () => void;
+
+  // Sync / Backup
+  hydrateSnapshot: (snapshot: Partial<PersistedSnapshot>) => void;
+  exportSnapshotJson: () => string;
+  importSnapshotJson: (jsonText: string) => { ok: boolean; error?: string };
+}
+
+function buildHydratedState(): PersistedSnapshot {
+  const saved = typeof window !== 'undefined' ? loadFromLocalStorage() : null;
+  const baseSpecs = buildInitialSpecs();
+  const mergedSpecs: Record<string, UserResonatorSpec> = { ...baseSpecs };
+  if (saved?.specs) {
+    for (const [k, v] of Object.entries(saved.specs)) {
+      if (mergedSpecs[k]) {
+        const nextSpec = { ...mergedSpecs[k], ...v };
+        // 과거 저장분에서 (메인: ...) 등이 붙어 미매칭되던 에코 세트/무기명 자동 정제
+        if (nextSpec.echoSet) {
+          const normEcho = normalizeEchoSetName(nextSpec.echoSet);
+          if (normEcho) nextSpec.echoSet = normEcho;
+        }
+        if (nextSpec.weaponName) {
+          const normWeapon = normalizeWeaponName(nextSpec.weaponName);
+          if (normWeapon) nextSpec.weaponName = normWeapon;
+        }
+        // 기존 저장분에서 메인 에코가 미지정('없음 / 일반')이면 현재 에코 세트의 추천 메인 에코 자동 적용
+        if (!nextSpec.mainEcho || nextSpec.mainEcho === '없음 / 일반') {
+          nextSpec.mainEcho = resolveRecommendedMainEcho(
+            RESONATOR_BY_NAME[k],
+            nextSpec.echoSet,
+          );
+        }
+        mergedSpecs[k] = nextSpec;
+      }
+    }
+  }
+  return {
+    specs: mergedSpecs,
+    customRotations: saved?.customRotations ?? [],
+    selectedRotationId:
+      saved?.selectedRotationId ?? ROTATIONS_DB.partyRotations[0]?.id ?? 'rot_aemeath_anna_mornye',
+    activeGroupId: saved?.activeGroupId ?? null,
+    groupSlotOverrides: saved?.groupSlotOverrides ?? {},
+    favoriteGroupIds: Array.isArray(saved?.favoriteGroupIds) ? saved.favoriteGroupIds : [],
+    customPartyMembers: syncCustomMembersWithOwned(
+      saved?.customPartyMembers ?? ['에이메스', '안나', '모니에'],
+      mergedSpecs,
+    ),
+    overlay: {
+      ...DEFAULT_OVERLAY_SETTINGS,
+      ...(saved?.overlay ?? {}),
+      keyBindings: {
+        ...DEFAULT_OVERLAY_SETTINGS.keyBindings,
+        ...(saved?.overlay?.keyBindings ?? {}),
+      },
+      displayToggles: {
+        ...DEFAULT_OVERLAY_SETTINGS.displayToggles,
+        ...(saved?.overlay?.displayToggles ?? {}),
+      },
+      hotkeys: {
+        ...DEFAULT_OVERLAY_SETTINGS.hotkeys,
+        ...(saved?.overlay?.hotkeys ?? {}),
+      },
+    },
+  };
+}
+
+function persistState(state: AppState) {
+  const snap: PersistedSnapshot = {
+    specs: state.specs,
+    customRotations: state.customRotations,
+    selectedRotationId: state.selectedRotationId,
+    activeGroupId: state.activeGroupId,
+    groupSlotOverrides: state.groupSlotOverrides,
+    favoriteGroupIds: state.favoriteGroupIds,
+    customPartyMembers: state.customPartyMembers,
+    overlay: state.overlay,
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
+  } catch {
+    // ignore storage quota errors
+  }
+  window.wuwaOverlay?.syncState(snap);
+}
+
+const initial = buildHydratedState();
+
+export const useAppStore = create<AppState>((set, get) => ({
+  ...initial,
+  activeStepIndex: 0,
+  timerRunning: false,
+  stepElapsedSec: 0,
+
+  setResonatorSpec: (name, patch) => {
+    set((state) => {
+      const current = state.specs[name];
+      if (!current) return state;
+      const mergedSpec: UserResonatorSpec = { ...current, ...patch };
+      // 에코 세트를 변경하고 메인 에코를 별도 지정하지 않았으면 해당 세트의 추천 메인 에코 자동 연동
+      if (patch.echoSet !== undefined && patch.mainEcho === undefined) {
+        const setRecommended = patch.echoSet
+          ? RECOMMENDED_MAIN_ECHO_BY_SET[patch.echoSet]
+          : undefined;
+        if (setRecommended) {
+          mergedSpec.mainEcho = setRecommended;
+        } else if (!patch.echoSet) {
+          mergedSpec.mainEcho = '없음 / 일반';
+        }
+      }
+      const erSourceChanged =
+        patch.weaponName !== undefined ||
+        patch.weaponRank !== undefined ||
+        patch.echoSet !== undefined ||
+        patch.mainEcho !== undefined ||
+        patch.echoOcr !== undefined;
+      if (erSourceChanged && patch.erPercent === undefined) {
+        mergedSpec.erPercent = computeSpecErBreakdown(mergedSpec).total;
+      }
+      const nextSpecs = {
+        ...state.specs,
+        [name]: mergedSpec,
+      };
+      const nextCustomMembers =
+        patch.owned !== undefined
+          ? syncCustomMembersWithOwned(state.customPartyMembers, nextSpecs)
+          : state.customPartyMembers;
+      return {
+        specs: nextSpecs,
+        customPartyMembers: nextCustomMembers,
+      };
+    });
+    persistState(get());
+  },
+
+  toggleOwned: (name) => {
+    const cur = get().specs[name];
+    if (!cur) return;
+    get().setResonatorSpec(name, { owned: !cur.owned });
+  },
+
+  clearAllOwned: () => {
+    set((state) => {
+      const next: Record<string, UserResonatorSpec> = {};
+      for (const [k, v] of Object.entries(state.specs)) {
+        next[k] = { ...v, owned: false, favorite: false };
+      }
+      return { specs: next };
+    });
+    persistState(get());
+  },
+
+  selectRotation: (rotationId) => {
+    set({
+      selectedRotationId: rotationId,
+      activeGroupId: null,
+      activeStepIndex: 0,
+      stepElapsedSec: 0,
+      timerRunning: false,
+    });
+    persistState(get());
+  },
+
+  selectPartyGroup: (groupId) => {
+    set({
+      activeGroupId: groupId,
+      activeStepIndex: 0,
+      stepElapsedSec: 0,
+      timerRunning: false,
+    });
+    persistState(get());
+  },
+
+  setGroupSlotMember: (groupId, slot, resonatorName) => {
+    set((state) => {
+      const prev = state.groupSlotOverrides[groupId] ?? {};
+      return {
+        activeGroupId: groupId,
+        groupSlotOverrides: {
+          ...state.groupSlotOverrides,
+          [groupId]: {
+            ...prev,
+            [slot]: resonatorName,
+          },
+        },
+        activeStepIndex: 0,
+        stepElapsedSec: 0,
+      };
+    });
+    persistState(get());
+  },
+
+  toggleFavoriteGroup: (groupId) => {
+    set((state) => {
+      const exists = state.favoriteGroupIds.includes(groupId);
+      const next = exists
+        ? state.favoriteGroupIds.filter((id) => id !== groupId)
+        : [groupId, ...state.favoriteGroupIds];
+      return { favoriteGroupIds: next };
+    });
+    persistState(get());
+  },
+
+  setCustomPartyMember: (slotIndex, resonatorName) => {
+    set((state) => {
+      const next: [string, string, string] = [...state.customPartyMembers] as [
+        string,
+        string,
+        string,
+      ];
+      next[slotIndex] = resonatorName;
+
+      // 현재 자동 조합 사이클을 보고 있다면 드롭다운 변경 즉시 해당 사이클을 실시간 갱신한다
+      if (state.activeGroupId === null) {
+        const activeCustom = state.customRotations.find(
+          (r) => r.id === state.selectedRotationId && r.archetype === '커스텀 3-2-1',
+        );
+        if (activeCustom) {
+          const updated = synthesizeCustomRotation(next);
+          const filtered = state.customRotations.filter(
+            (r) => r.id !== activeCustom.id && r.id !== updated.id,
+          );
+          return {
+            customPartyMembers: next,
+            customRotations: [updated, ...filtered],
+            selectedRotationId: updated.id,
+            activeStepIndex: 0,
+            stepElapsedSec: 0,
+          };
+        }
+      }
+
+      return { customPartyMembers: next };
+    });
+    persistState(get());
+  },
+
+  setCustomPartyMembers: (members) => {
+    set({ customPartyMembers: [...members] as [string, string, string] });
+    persistState(get());
+  },
+
+  upsertCustomRotation: (rotation) => {
+    set((state) => {
+      const exists = state.customRotations.some((r) => r.id === rotation.id);
+      const nextList = exists
+        ? state.customRotations.map((r) => (r.id === rotation.id ? rotation : r))
+        : [rotation, ...state.customRotations];
+      return {
+        customRotations: nextList,
+        selectedRotationId: rotation.id,
+        activeGroupId: null,
+      };
+    });
+    persistState(get());
+  },
+
+  deleteCustomRotation: (rotationId) => {
+    set((state) => {
+      const nextList = state.customRotations.filter((r) => r.id !== rotationId);
+      const nextSelected =
+        state.selectedRotationId === rotationId
+          ? nextList[0]?.id ?? ROTATIONS_DB.partyRotations[0]?.id ?? ''
+          : state.selectedRotationId;
+      return { customRotations: nextList, selectedRotationId: nextSelected };
+    });
+    persistState(get());
+  },
+
+  purgeUnownedAutoRotations: () => {
+    set((state) => {
+      const nextList = state.customRotations.filter((rot) => {
+        if (rot.archetype !== '커스텀 3-2-1') return true;
+        return rot.members.every((m) => state.specs[m]?.owned);
+      });
+      const stillExists = nextList.some((r) => r.id === state.selectedRotationId);
+      const nextSelected = stillExists
+        ? state.selectedRotationId
+        : nextList[0]?.id ?? ROTATIONS_DB.partyRotations[0]?.id ?? '';
+      return {
+        customRotations: nextList,
+        selectedRotationId: nextSelected,
+      };
+    });
+    persistState(get());
+  },
+
+  updateOverlay: (patch) => {
+    set((state) => ({
+      overlay: { ...state.overlay, ...patch },
+    }));
+    persistState(get());
+  },
+
+  setOverlayLayout: (layout) => get().updateOverlay({ layout }),
+  setPhaseDisplayMode: (phaseDisplayMode) => get().updateOverlay({ phaseDisplayMode }),
+  setActivePhase: (activePhase) => {
+    set((state) => ({
+      overlay: { ...state.overlay, activePhase },
+      activeStepIndex: 0,
+      stepElapsedSec: 0,
+    }));
+    persistState(get());
+  },
+  toggleActivePhase: () => {
+    const cur = get().overlay.activePhase;
+    get().setActivePhase(cur === 'opening' ? 'loop' : 'opening');
+  },
+  setProgressMode: (progressMode) => {
+    set((state) => ({
+      overlay: { ...state.overlay, progressMode },
+      timerRunning: false,
+      stepElapsedSec: 0,
+    }));
+    persistState(get());
+  },
+  setActionDisplayMode: (actionDisplayMode) => {
+    get().updateOverlay({ actionDisplayMode });
+  },
+  setKeyBinding: (key, value) => {
+    set((state) => ({
+      overlay: {
+        ...state.overlay,
+        keyBindings: {
+          ...state.overlay.keyBindings,
+          [key]: value.slice(0, 6),
+        },
+      },
+    }));
+    persistState(get());
+  },
+  swapLiberationAndEchoKeys: () => {
+    const cur = get().overlay.keyBindings;
+    set((state) => ({
+      overlay: {
+        ...state.overlay,
+        keyBindings: {
+          ...cur,
+          liberation: cur.echo,
+          echo: cur.liberation,
+        },
+      },
+    }));
+    persistState(get());
+  },
+  resetKeyBindings: () => {
+    set((state) => ({
+      overlay: {
+        ...state.overlay,
+        keyBindings: { ...DEFAULT_KEY_BINDINGS },
+      },
+    }));
+    persistState(get());
+  },
+  toggleDisplayOption: (key) => {
+    set((state) => ({
+      overlay: {
+        ...state.overlay,
+        displayToggles: {
+          ...state.overlay.displayToggles,
+          [key]: !state.overlay.displayToggles[key],
+        },
+      },
+    }));
+    persistState(get());
+  },
+  setHotkey: (key, value) => {
+    set((state) => ({
+      overlay: {
+        ...state.overlay,
+        hotkeys: {
+          ...state.overlay.hotkeys,
+          [key]: value,
+        },
+      },
+    }));
+    persistState(get());
+  },
+
+  setActiveStepIndex: (idx) => set({ activeStepIndex: Math.max(0, idx), stepElapsedSec: 0 }),
+  stepNext: (totalSteps) => {
+    if (totalSteps <= 0) return;
+    set((state) => ({
+      activeStepIndex: (state.activeStepIndex + 1) % totalSteps,
+      stepElapsedSec: 0,
+    }));
+  },
+  stepPrev: (totalSteps) => {
+    if (totalSteps <= 0) return;
+    set((state) => ({
+      activeStepIndex: (state.activeStepIndex - 1 + totalSteps) % totalSteps,
+      stepElapsedSec: 0,
+    }));
+  },
+  toggleTimer: () => set((state) => ({ timerRunning: !state.timerRunning })),
+  tickTimer: (deltaSec, stepDurations) => {
+    const state = get();
+    if (!state.timerRunning || stepDurations.length === 0) return;
+    const curIdx = state.activeStepIndex % stepDurations.length;
+    const targetDur = Math.max(1, stepDurations[curIdx] || 4);
+    const nextElapsed = state.stepElapsedSec + deltaSec;
+    if (nextElapsed >= targetDur) {
+      set({
+        activeStepIndex: (curIdx + 1) % stepDurations.length,
+        stepElapsedSec: 0,
+      });
+    } else {
+      set({ stepElapsedSec: nextElapsed });
+    }
+  },
+  resetPlayback: () =>
+    set({
+      activeStepIndex: 0,
+      stepElapsedSec: 0,
+      timerRunning: false,
+    }),
+
+  hydrateSnapshot: (snapshot) => {
+    set((state) => {
+      const nextSpecs = { ...state.specs };
+      if (snapshot.specs) {
+        for (const [k, v] of Object.entries(snapshot.specs)) {
+          if (nextSpecs[k]) {
+            const merged = { ...nextSpecs[k], ...v };
+            if (merged.echoSet) {
+              const normEcho = normalizeEchoSetName(merged.echoSet);
+              if (normEcho) merged.echoSet = normEcho;
+            }
+            if (merged.weaponName) {
+              const normWeapon = normalizeWeaponName(merged.weaponName);
+              if (normWeapon) merged.weaponName = normWeapon;
+            }
+            nextSpecs[k] = merged;
+          }
+        }
+      }
+      const nextCustomMembers = syncCustomMembersWithOwned(
+        snapshot.customPartyMembers ?? state.customPartyMembers,
+        nextSpecs,
+      );
+      return {
+        specs: nextSpecs,
+        customRotations: snapshot.customRotations ?? state.customRotations,
+        selectedRotationId: snapshot.selectedRotationId ?? state.selectedRotationId,
+        activeGroupId:
+          snapshot.activeGroupId !== undefined ? snapshot.activeGroupId : state.activeGroupId,
+        groupSlotOverrides: snapshot.groupSlotOverrides ?? state.groupSlotOverrides,
+        favoriteGroupIds: Array.isArray(snapshot.favoriteGroupIds)
+          ? snapshot.favoriteGroupIds
+          : state.favoriteGroupIds,
+        customPartyMembers: nextCustomMembers,
+        overlay: snapshot.overlay
+          ? {
+              ...state.overlay,
+              ...snapshot.overlay,
+              keyBindings: {
+                ...state.overlay.keyBindings,
+                ...(snapshot.overlay.keyBindings ?? {}),
+              },
+              displayToggles: {
+                ...state.overlay.displayToggles,
+                ...(snapshot.overlay.displayToggles ?? {}),
+              },
+              hotkeys: {
+                ...state.overlay.hotkeys,
+                ...(snapshot.overlay.hotkeys ?? {}),
+              },
+            }
+          : state.overlay,
+      };
+    });
+  },
+
+  exportSnapshotJson: () => {
+    const s = get();
+    return JSON.stringify(
+      {
+        version: 'wuwa-cycle-guide-v1',
+        exportedAt: new Date().toISOString(),
+        specs: s.specs,
+        customRotations: s.customRotations,
+        selectedRotationId: s.selectedRotationId,
+        activeGroupId: s.activeGroupId,
+        groupSlotOverrides: s.groupSlotOverrides,
+        favoriteGroupIds: s.favoriteGroupIds,
+        customPartyMembers: s.customPartyMembers,
+        overlay: s.overlay,
+      },
+      null,
+      2,
+    );
+  },
+
+  importSnapshotJson: (jsonText) => {
+    try {
+      const parsed = JSON.parse(jsonText) as Partial<PersistedSnapshot>;
+      if (!parsed || typeof parsed !== 'object') {
+        return { ok: false, error: '유효한 JSON 객체가 아닙니다.' };
+      }
+      get().hydrateSnapshot(parsed);
+      persistState(get());
+      return { ok: true };
+    } catch (e) {
+      return {
+        ok: false,
+        error: e instanceof Error ? e.message : 'JSON 파싱에 실패했습니다.',
+      };
+    }
+  },
+}));

@@ -1,0 +1,2055 @@
+{
+  "version": "4.0",
+  "generatedAt": "2026-12-30",
+  "durationNote": "각 스텝의 estimatedSec은 타이머 페이스메이커 초기 기본값(estimated_default)이며, 인게임 실측 후 앱 편집기에서 사용자별 조정 가능",
+  "specRules": [
+    {
+      "id": "er_carlotta_zhezhi",
+      "target": "카를로타",
+      "condition": "party_includes:절지",
+      "effectType": "er_override",
+      "value": 110,
+      "baseValue": 130,
+      "message": "절지 편성 시 권장 공명효율 130% → 110% 완화 (이잘키표 확정)"
+    },
+    {
+      "id": "er_shorekeeper_fallacy",
+      "target": "파수인",
+      "condition": "main_echo:돌아갈 곳이 없는 오류",
+      "effectType": "er_override",
+      "value": 230,
+      "baseValue": 240,
+      "message": "메인 에코 [돌아갈 곳이 없는 오류] 착용 시 스펙창 공효 230%로 전투 250% 상한 달성"
+    },
+    {
+      "id": "er_guwon_moonlit",
+      "target": "구원",
+      "condition": "echo_set:떠오르는 구름",
+      "effectType": "er_delta",
+      "value": -10,
+      "message": "떠오르는 구름 세트 착용 시 요구 공명효율 -10% (이잘키표 확정)"
+    },
+    {
+      "id": "er_roccia_moonlit",
+      "target": "로코코",
+      "condition": "echo_set:떠오르는 구름",
+      "effectType": "er_delta",
+      "value": -10,
+      "message": "떠오르는 구름 세트 착용 시 요구 공명효율 -10% (이잘키표 확정)"
+    },
+    {
+      "id": "er_brant_threshold",
+      "target": "브렌트",
+      "condition": "always",
+      "effectType": "er_threshold_warning",
+      "minValue": 250,
+      "recommended": 270,
+      "maxCap": 280,
+      "message": "공효 250% 미만 시 [파도에 맞선 용기] 5세트(+30%) 미발동 / 280% 패시브 상한"
+    },
+    {
+      "id": "er_mornye_discord",
+      "target": "모니에",
+      "condition": "weapon:기묘한 울림",
+      "effectType": "build_warning",
+      "message": "4성 [기묘한 울림] 착용 시 3코스트 공효 2개 필수 (이잘키표 확정)"
+    },
+    {
+      "id": "er_zero_exempt_phrolova",
+      "target": "플로로",
+      "condition": "always",
+      "effectType": "er_exempt",
+      "message": "궁통 0 / 권장 공효 0 특수 구조 (ER 경고 제외)"
+    },
+    {
+      "id": "er_zero_exempt_lucilla",
+      "target": "루실라",
+      "condition": "always",
+      "effectType": "er_exempt",
+      "message": "궁통 0 / 권장 공효 0 특수 구조 (ER 경고 제외)"
+    },
+    {
+      "id": "chain_verina_s2_fast",
+      "target": "벨리나",
+      "condition": "sequence>=2 && weapon:판타지 변주",
+      "effectType": "swap_module",
+      "moduleId": "verina_s2_variation",
+      "message": "2돌(E 시 협주+10pt, 광합성+1) + 판타지 변주 조합 → 공명 해방 생략 2~3초 초고속 교대 가능"
+    },
+    {
+      "id": "chain_shorekeeper_s1",
+      "target": "파수인",
+      "condition": "sequence>=1",
+      "effectType": "step_note",
+      "message": "1돌: 별의 영역 범위 +150%, 지속 +10초, 변주 [통찰] 발동 후에도 영역 미소멸"
+    },
+    {
+      "id": "chain_mornye_s1",
+      "target": "모니에",
+      "condition": "sequence>=1",
+      "effectType": "step_note",
+      "message": "1돌: 광역 관측 경직저항 + 간섭 표기 지속시간 150% 연장 (명함 8초 딜 압축 완화)"
+    },
+    {
+      "id": "chain_zhezhi_s1_er",
+      "target": "절지",
+      "condition": "sequence>=1",
+      "effectType": "er_relaxed",
+      "message": "1돌: 궁극·천재의 붓놀림 발동 시 공명 에너지 15pt 회복 + 크확 10% → 요구 공효 완화"
+    },
+    {
+      "id": "chain_jiyan_s1_er",
+      "target": "기염",
+      "condition": "sequence>=1",
+      "effectType": "er_relaxed",
+      "message": "1돌: 공명 스킬 1회 추가 → 요구 공명효율 완화"
+    },
+    {
+      "id": "chain_encore_s2_er",
+      "target": "앙코",
+      "condition": "sequence>=2",
+      "effectType": "er_relaxed",
+      "message": "2돌: 공명 에너지 회복 → 요구 공명효율 완화"
+    },
+    {
+      "id": "chain_yinlin_s2_er",
+      "target": "음림",
+      "condition": "sequence>=2",
+      "effectType": "er_relaxed",
+      "message": "2돌: 공명 에너지 회복 → 요구 공명효율 완화"
+    },
+    {
+      "id": "chain_calcharo_s1_er",
+      "target": "카카루",
+      "condition": "sequence>=1",
+      "effectType": "er_relaxed",
+      "message": "1돌: 공명 에너지 회복 → 요구 공명효율 완화"
+    },
+    {
+      "id": "chain_rover_spectro_s3_er",
+      "target": "방랑자·회절",
+      "condition": "sequence>=3",
+      "effectType": "er_relaxed",
+      "message": "3돌: 공명 효율 +20% → 요구 공명효율 완화"
+    },
+    {
+      "id": "weapon_concerto_4star",
+      "target": "*",
+      "condition": "weapon_tag:concerto_restore",
+      "effectType": "concerto_shortcut",
+      "message": "협주 회복 무기(판타지 변주/행진의 서곡/기묘한 울림/화려한 악곡/바람의 악센트: R1~R5 8~16pt) → 서포터/서브딜러 평타 수급 단축"
+    }
+  ],
+  "supportModules": [
+    {
+      "id": "shorekeeper_std",
+      "resonator": "파수인",
+      "variant": "표준 (명함 / 공효 240% 또는 오류 230%)",
+      "actions": [
+        "변주",
+        "평4",
+        "강공",
+        "E",
+        "R",
+        "Q",
+        "반주"
+      ],
+      "estimatedSec": 5.0,
+      "durationSource": "estimated_default",
+      "note": "반주: 파티 전체 피해 +15%(30초). 1돌 시 영역 +10초·미소멸, 뭇별의 교향곡 시 해방 협주+8pt."
+    },
+    {
+      "id": "verina_std",
+      "resonator": "벨리나",
+      "variant": "표준 (명함~1돌 / 공효 220%~)",
+      "actions": [
+        "교대",
+        "E",
+        "R",
+        "점프",
+        "공평2~3",
+        "Q",
+        "반주"
+      ],
+      "estimatedSec": 4.5,
+      "durationSource": "estimated_default",
+      "note": "반주: 파티 전체 피해 +15%(30초) + 6초 지속 치유."
+    },
+    {
+      "id": "verina_s2_variation",
+      "resonator": "벨리나",
+      "variant": "초고속 (2돌 + 판타지 변주 — R 생략)",
+      "actions": [
+        "교대(평3시작)",
+        "평3~5",
+        "E",
+        "점프",
+        "공평2~3",
+        "Q",
+        "반주"
+      ],
+      "estimatedSec": 2.5,
+      "durationSource": "estimated_default",
+      "note": "2돌(E 시 협주+10pt, 광합성+1) + 판타지 변주 조합으로 해방 생략 초고속 교대."
+    },
+    {
+      "id": "mornye_std",
+      "resonator": "모니에",
+      "variant": "표준 (공효 240% / 방어력 3500)",
+      "actions": [
+        "변주",
+        "E",
+        "평꾹(반전)",
+        "R",
+        "Q",
+        "반주"
+      ],
+      "estimatedSec": 4.0,
+      "durationSource": "estimated_default",
+      "note": "반주: 파티 전체 피해 +25%(30초). 변주 진입 시 상대 운동 에너지 즉시 충전. 1돌 시 간섭 표기 지속 +150%."
+    },
+    {
+      "id": "susu_std",
+      "resonator": "수수",
+      "variant": "표준 (공효 260%~ / 33111)",
+      "actions": [
+        "변주",
+        "E",
+        "평4",
+        "R",
+        "Q",
+        "반주"
+      ],
+      "estimatedSec": 4.5,
+      "durationSource": "estimated_default",
+      "note": "꽃향기의 편지 상태 평3·4타 추가 효과 때문에 평꾹 대신 평4 권장. 내려앉은 깃털의 노래 공증."
+    },
+    {
+      "id": "lily_std",
+      "resonator": "릴리",
+      "variant": "표준 (공효 260%~ / 33111)",
+      "actions": [
+        "변주",
+        "평/E",
+        "평꾹(자동 특수강공)",
+        "R(꿈의 안식처)",
+        "Q",
+        "반주"
+      ],
+      "estimatedSec": 4.5,
+      "durationSource": "estimated_default",
+      "note": "게이지 100% 시 평꾹 자동 수행 후 R로 종료. 파티 변주마다 피해 버프 중첩."
+    },
+    {
+      "id": "chisa_std",
+      "resonator": "치사",
+      "variant": "표준 (공효 130%)",
+      "actions": [
+        "변주",
+        "E",
+        "평×n",
+        "Q",
+        "R",
+        "반주"
+      ],
+      "estimatedSec": 4.5,
+      "durationSource": "estimated_default",
+      "note": "E 후 평3단 직행. 반주: 이상 효과 최대 스택 증가 + 파티 방어력 무시."
+    }
+  ],
+  "partyRotations": [
+    {
+      "id": "rot_aemeath_anna_mornye",
+      "partyId": "party_039",
+      "name": "에이메스 + 안나 + 모니에 (4.0 조화 파동)",
+      "archetype": "조화 파동",
+      "members": [
+        "에이메스",
+        "안나",
+        "모니에"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 모니에 E/평 예열 후 안나 변신 → 에이메스 진입. 모니에 명함(S0)은 간섭 표기 윈도우 내 빠른 딜 압축 주의.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "모니에",
+          "actions": [
+            "변주",
+            "E",
+            "평꾹(반전)",
+            "R",
+            "Q",
+            "반주→안나"
+          ],
+          "estimatedSec": 4.0,
+          "note": "파티 전체 피해 +25%(30초) + 부조화 빌드업"
+        },
+        {
+          "slot": 2,
+          "resonator": "안나",
+          "actions": [
+            "변주",
+            "E",
+            "E(변신)",
+            "R",
+            "E",
+            "평꾹",
+            "E",
+            "반주→에이메스"
+          ],
+          "estimatedSec": 6.0,
+          "note": "원문 정석(변주-E-E-R-E-평꾹-E). 조화 파동 모드(서약셋), 반주 16초는 조기 교대 시 해제"
+        },
+        {
+          "slot": 1,
+          "resonator": "에이메스",
+          "actions": [
+            "변주",
+            "평2",
+            "E",
+            "평3",
+            "R1",
+            "강E",
+            "평3",
+            "강E",
+            "평꾹",
+            "R2",
+            "반주→모니에"
+          ],
+          "estimatedSec": 12.5,
+          "note": "명함(S0) 원문 정석: 동기화율 충전 후 R1→강E×2→평꾹→R2 (조화파괴 F는 게이지 만충 시 유동 배치, S1 시 변주→평꾹→평2 단축)"
+        }
+      ],
+      "warnings": [
+        "안나와 에이메스 모두 [조화 파동] 모드 통일 필수",
+        "안나 반주 16초는 조기 교대 시 즉시 해제"
+      ]
+    },
+    {
+      "id": "rot_aemeath_lynae_mornye",
+      "partyId": "party_003",
+      "name": "에이메스 + 린네 + 모니에 (조화도 표준)",
+      "archetype": "조화도",
+      "members": [
+        "에이메스",
+        "린네",
+        "모니에"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 모니에 예열 → 린네 스펙트럼 120 충전 → 에이메스 변주 폭딜.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "모니에",
+          "actions": [
+            "변주",
+            "E",
+            "평꾹(반전)",
+            "R",
+            "Q",
+            "반주→린네"
+          ],
+          "estimatedSec": 4.0,
+          "note": "파티 전체 피해 +25%(30초)"
+        },
+        {
+          "slot": 2,
+          "resonator": "린네",
+          "actions": [
+            "변주",
+            "R",
+            "E(스펙트럼 120)",
+            "평꾹(흐르는 빛)",
+            "점프×3",
+            "강E/평(시각적 충격)",
+            "Q",
+            "반주→에이메스"
+          ],
+          "estimatedSec": 6.0,
+          "note": "원문 정석: 변주-R(30초 피증)-E-평꾹-점프×3-강E/평-Q-반주 (전체 피해 + 해방 부스트)"
+        },
+        {
+          "slot": 1,
+          "resonator": "에이메스",
+          "actions": [
+            "변주",
+            "평2",
+            "E",
+            "평3",
+            "R1",
+            "강E",
+            "평3",
+            "강E",
+            "평꾹",
+            "R2",
+            "반주→모니에"
+          ],
+          "estimatedSec": 12.5,
+          "note": "명함(S0) 원문 정석. 조화파괴(F)는 부조화 만충 시 유동 입력 (이잘키 공효 120~125%)"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "rot_aemeath_denia_chisa",
+      "partyId": "party_001",
+      "name": "에이메스 + 데니아 + 치사 (불꽃 이상 효과)",
+      "archetype": "불꽃",
+      "members": [
+        "에이메스",
+        "데니아",
+        "치사"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 데니아 변주가 빠질 경우 평타 추가로 보이드매터 입자 완충 후 R 변신.",
+      "openingSteps": [
+        {
+          "slot": 3,
+          "resonator": "치사",
+          "actions": [
+            "교대(예열 시작)",
+            "E",
+            "평×n",
+            "Q",
+            "R",
+            "반주→데니아"
+          ],
+          "estimatedSec": 5.0,
+          "note": "오프닝 협주 0 시작 — 이상 효과 스택 상한·방어 무시 전개"
+        },
+        {
+          "slot": 2,
+          "resonator": "데니아",
+          "actions": [
+            "변주(미발동 시 평 추가)",
+            "평2",
+            "E",
+            "R(변신)",
+            "평4",
+            "EE",
+            "R",
+            "반주→에이메스"
+          ],
+          "estimatedSec": 7.5,
+          "note": "오프닝 보이드매터 입자 완충 확인 후 R 변신"
+        },
+        {
+          "slot": 1,
+          "resonator": "에이메스",
+          "actions": [
+            "변주",
+            "평2",
+            "E",
+            "평3",
+            "R1",
+            "강E",
+            "평3",
+            "강E",
+            "평꾹",
+            "R2",
+            "반주→치사"
+          ],
+          "estimatedSec": 12.5,
+          "note": "공명 모드 · 불꽃 전환 확인 (명함 S0 원문 정석: R1 후 강E×2→평꾹→R2)"
+        }
+      ],
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "치사",
+          "actions": [
+            "변주",
+            "E",
+            "평×n",
+            "Q",
+            "R",
+            "반주→데니아"
+          ],
+          "estimatedSec": 4.5,
+          "note": "이상 효과 최대 스택 증가 + 파티 방어력 무시"
+        },
+        {
+          "slot": 2,
+          "resonator": "데니아",
+          "actions": [
+            "변주",
+            "평",
+            "E",
+            "R(변신)",
+            "평4",
+            "EE",
+            "R",
+            "반주→에이메스"
+          ],
+          "estimatedSec": 7.5,
+          "note": "원문 정석 콤보: 변주-평-E-R-평평평평-EE-R-교대 (오색찬란한 거품 용융 +25%)"
+        },
+        {
+          "slot": 1,
+          "resonator": "에이메스",
+          "actions": [
+            "변주",
+            "평2",
+            "E",
+            "평3",
+            "R1",
+            "강E",
+            "평3",
+            "강E",
+            "평꾹",
+            "R2",
+            "반주→치사"
+          ],
+          "estimatedSec": 12.5,
+          "note": "불꽃 효과 연계 (명함 S0 원문 정석)"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "rot_hiyuki_lucilla_susu",
+      "partyId": "party_010",
+      "name": "히유키 + 루실라 + 수수 (응결 서리)",
+      "archetype": "서리",
+      "members": [
+        "히유키",
+        "루실라",
+        "수수"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 수수 버프 → 루실라 서리·기도셋 반주 → 히유키 변주 변신 폭딜.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "수수",
+          "actions": [
+            "변주",
+            "E",
+            "평4",
+            "R",
+            "Q",
+            "반주→루실라"
+          ],
+          "estimatedSec": 4.5,
+          "note": "공효 260%~ / 꽃향기의 편지 평3·4타 추가 효과 활용 (평4 권장)"
+        },
+        {
+          "slot": 2,
+          "resonator": "루실라",
+          "actions": [
+            "변주",
+            "E꾹",
+            "R",
+            "평꾹",
+            "Q(글로모스)",
+            "반주→히유키"
+          ],
+          "estimatedSec": 5.5,
+          "note": "원문 정석: 변주-E꾹-R-평꾹-교대. 궁통/공효 0 특수 구조, 기도셋 응결 +25%(15초)"
+        },
+        {
+          "slot": 1,
+          "resonator": "히유키",
+          "actions": [
+            "변주",
+            "평꾹(염원 만충)",
+            "R1(변신)",
+            "E/평",
+            "회피(E꾹)",
+            "평3",
+            "평꾹",
+            "R2(납도)",
+            "Q",
+            "반주→수수"
+          ],
+          "estimatedSec": 12.0,
+          "note": "원문 정석: 변주-평꾹-R1 변신 후 E/평→회피(E꾹)→평3→평꾹→R2 납도 (공효 120~125%)"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "rot_yangyang_chisa_susu",
+      "partyId": "party_004",
+      "name": "양양·현령 + 치사 + 수수 (인멸 암흑)",
+      "archetype": "암흑",
+      "members": [
+        "양양·현령",
+        "치사",
+        "수수"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 수수 → 치사 암흑 세팅 → 양양·현령 변주 진입.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "수수",
+          "actions": [
+            "변주",
+            "E",
+            "평4",
+            "R",
+            "Q",
+            "반주→치사"
+          ],
+          "estimatedSec": 4.5,
+          "note": "꽃향기의 편지 평4 권장 · 파티 버프·힐"
+        },
+        {
+          "slot": 2,
+          "resonator": "치사",
+          "actions": [
+            "변주",
+            "E",
+            "평×n",
+            "Q",
+            "R",
+            "반주→양양·현령"
+          ],
+          "estimatedSec": 4.5,
+          "note": "암흑 효과 스택 상한 증가 + 방어력 무시"
+        },
+        {
+          "slot": 1,
+          "resonator": "양양·현령",
+          "actions": [
+            "변주",
+            "Q",
+            "평꾹",
+            "E",
+            "평꾹(푸름 강공)",
+            "R",
+            "E",
+            "평꾹(깃털 강공)",
+            "반주→수수"
+          ],
+          "estimatedSec": 12.0,
+          "note": "원문 정석: 변주-Q-평꾹-E-평꾹(푸름)-R-E-평꾹(깃털). 각 모드 강화 강공 1회씩 필수"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "rot_starfox_swaemyeong_lily",
+      "partyId": "party_002",
+      "name": "여우의 별자리 + 쇄명 + 릴리 (전도 합일)",
+      "archetype": "합일",
+      "members": [
+        "여우의 별자리",
+        "쇄명",
+        "릴리"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "합일 4변주 풀버프 순환(3→2→1→2→1): 릴리 R 전개 → 쇄명 → 여우의 별자리 → 쇄명 재연계 → 여우의 별자리 마무리 후 릴리 복귀.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "릴리",
+          "actions": [
+            "변주",
+            "평/E",
+            "평꾹(자동 특수강공)",
+            "R(꿈의 안식처)",
+            "Q",
+            "반주→쇄명"
+          ],
+          "estimatedSec": 4.5,
+          "note": "공효 260%~ / 파티 변주 4회 누적으로 합일 버프 풀스택"
+        },
+        {
+          "slot": 2,
+          "resonator": "쇄명",
+          "actions": [
+            "변주(깊은 염원 직행)",
+            "평꾹",
+            "강E",
+            "R(합일)",
+            "Q(절식백)",
+            "반주→여우의 별자리"
+          ],
+          "estimatedSec": 5.0,
+          "note": "1차 합일 변주: 합일 부여 + 전도 피해 증가"
+        },
+        {
+          "slot": 1,
+          "resonator": "여우의 별자리",
+          "actions": [
+            "변주(합일 1차)",
+            "평/E",
+            "평꾹",
+            "R",
+            "Q",
+            "반주→쇄명"
+          ],
+          "estimatedSec": 6.0,
+          "note": "1차 합일 순환 후 쇄명으로 재교대하여 변주 스택 누적"
+        },
+        {
+          "slot": 2,
+          "resonator": "쇄명",
+          "actions": [
+            "변주(깊은 염원 직행)",
+            "평꾹",
+            "강E",
+            "반주→여우의 별자리"
+          ],
+          "estimatedSec": 3.5,
+          "note": "2차 합일 변주 재연계 (릴리 변주 버프 풀스택 달성)"
+        },
+        {
+          "slot": 1,
+          "resonator": "여우의 별자리",
+          "actions": [
+            "변주(합일 2차)",
+            "평",
+            "평꾹",
+            "R2(최종 해방)",
+            "반주→릴리"
+          ],
+          "estimatedSec": 5.5,
+          "note": "원문 합일 2차: 변주 복귀 후 평→평꾹→R2 최종 해방 마무리 후 릴리 복귀"
+        }
+      ],
+      "warnings": [
+        "릴리 합일 풀버프를 위해 3→2→1→2→1 순서로 변주 4회 순환 유지"
+      ]
+    },
+    {
+      "id": "rot_changli_brant_lupa",
+      "partyId": "party_005",
+      "name": "장리 + 브렌트 + 루파 (장브루 3용융 퀵스왑)",
+      "archetype": "퀵스왑",
+      "members": [
+        "장리",
+        "브렌트",
+        "루파"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 장리 E 예열 → 루파 교대 E/R → 브렌트 공중 콤보 → 장리 심안 폭딜.",
+      "openingSteps": [
+        {
+          "slot": 1,
+          "resonator": "장리",
+          "actions": [
+            "E(심안 선예열)",
+            "교대→루파"
+          ],
+          "estimatedSec": 1.5,
+          "note": "오프닝 전용 장리 E 선시전으로 이화 스택 예열"
+        },
+        {
+          "slot": 3,
+          "resonator": "루파",
+          "actions": [
+            "교대",
+            "R(용융 +15%)",
+            "E(타파)",
+            "평4",
+            "강E",
+            "Q",
+            "반주→브렌트"
+          ],
+          "estimatedSec": 5.5,
+          "note": "원문 정석(R-E-평4-강E): R 직후 E 타파로 늑대의 불 획득 효율 500%"
+        },
+        {
+          "slot": 2,
+          "resonator": "브렌트",
+          "actions": [
+            "변주",
+            "R(공중 진입)",
+            "평꾹",
+            "평",
+            "강E",
+            "Q(탄식의 고룡)",
+            "반주→장리"
+          ],
+          "estimatedSec": 7.0,
+          "note": "원문 기본(변주-R-평꾹-평-강E-Q). 공효 250~280% 필수"
+        },
+        {
+          "slot": 1,
+          "resonator": "장리",
+          "actions": [
+            "변주(심안)",
+            "E/평(이화 4스택)",
+            "강공(이화의 화신)",
+            "R",
+            "강공",
+            "반주→루파"
+          ],
+          "estimatedSec": 8.5,
+          "note": "선예열 덕에 빠른 4스택 강공·R 마무리"
+        }
+      ],
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "루파",
+          "actions": [
+            "변주",
+            "R(용융 +15%)",
+            "E(타파)",
+            "평4",
+            "강E",
+            "Q",
+            "반주→브렌트"
+          ],
+          "estimatedSec": 5.5,
+          "note": "원문 정석(R-E-평4-강E) · 울부짖는 늑대의 불꽃 5세트(35초) 유지"
+        },
+        {
+          "slot": 2,
+          "resonator": "브렌트",
+          "actions": [
+            "변주",
+            "R(공중 진입)",
+            "평꾹",
+            "평",
+            "강E",
+            "Q(탄식의 고룡)",
+            "반주→장리"
+          ],
+          "estimatedSec": 7.0,
+          "note": "공효 250~280% 필수! 보호막/치유 겸임"
+        },
+        {
+          "slot": 1,
+          "resonator": "장리",
+          "actions": [
+            "변주(심안)",
+            "E/평(이화 4스택)",
+            "강공(이화의 화신)",
+            "R",
+            "강공",
+            "반주→루파"
+          ],
+          "estimatedSec": 9.0,
+          "note": "긴 후딜 모션은 루파·브렌트와 퀵스왑 압축 가능"
+        }
+      ],
+      "warnings": [
+        "브렌트 공효 250% 미만 시 [파도에 맞선 용기] 5세트 미발동"
+      ]
+    },
+    {
+      "id": "rot_zani_phoebe_shorekeeper",
+      "partyId": "party_016",
+      "name": "젠니 + 페비 + 파수인 (회절 광학)",
+      "archetype": "광학",
+      "members": [
+        "젠니",
+        "페비",
+        "파수인"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 파수인 R → 페비 광학 스택 부여 → 젠니 변주 변신 폭딜.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "파수인",
+          "actions": [
+            "변주",
+            "평4",
+            "강공",
+            "E",
+            "R",
+            "Q",
+            "반주→페비"
+          ],
+          "estimatedSec": 5.0,
+          "note": "별의 영역 전개 + 파티 피해 +15%(30초)"
+        },
+        {
+          "slot": 2,
+          "resonator": "페비",
+          "actions": [
+            "변주",
+            "E꾹(고해 진입)",
+            "E(E)",
+            "Q",
+            "R",
+            "(평3·강공)×2",
+            "반주→젠니"
+          ],
+          "estimatedSec": 5.5,
+          "note": "원문 고해 정석: E꾹-E(E)-Q-R-{평3-강공}×2 (광학 5중첩 부여 및 회절 지원)"
+        },
+        {
+          "slot": 1,
+          "resonator": "젠니",
+          "actions": [
+            "변주",
+            "평/E",
+            "강E(크리 버프)",
+            "R1(변신)",
+            "평 연타(광학 소모)",
+            "R2 마무리",
+            "반주→파수인"
+          ],
+          "estimatedSec": 11.5,
+          "note": "이잘키 공효 125~130%"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "rot_cartethyia_ciaccona_chisa",
+      "partyId": "party_013",
+      "name": "카르티시아 + 샤콘 + 치사 (기류 풍식)",
+      "archetype": "풍식",
+      "members": [
+        "카르티시아",
+        "샤콘",
+        "치사"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 치사(또는 기류 방랑자) → 샤콘 풍식/R → 카르티시아 검 3개 흡수 변신.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "치사",
+          "actions": [
+            "변주",
+            "E",
+            "평×n",
+            "Q",
+            "R",
+            "반주→샤콘"
+          ],
+          "estimatedSec": 4.5,
+          "note": "이상 효과 최대 스택 증가 + 방어력 무시 (방랑자·기류 대체 가능)"
+        },
+        {
+          "slot": 2,
+          "resonator": "샤콘",
+          "actions": [
+            "변주",
+            "평2",
+            "E",
+            "평3",
+            "특수 강공",
+            "Q",
+            "R",
+            "반주→카르티시아"
+          ],
+          "estimatedSec": 5.5,
+          "note": "원문 기본 콤보: 변주평평-E평평평-특수강공-(Q)-R-교체. 끝없는 하늘 기류 버프"
+        },
+        {
+          "slot": 1,
+          "resonator": "카르티시아",
+          "actions": [
+            "변주",
+            "평3",
+            "E",
+            "낙공(검 3개 흡수)",
+            "R(플뢰르 변신)",
+            "평꾹·평2",
+            "평2",
+            "E·평2·E",
+            "평3",
+            "R2",
+            "반주→치사"
+          ],
+          "estimatedSec": 13.0,
+          "note": "원문 기본 콤보. Q(플뢰르)는 공명 에너지용 자유 배치"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "rot_phrolova_cantarella_guwon",
+      "partyId": "party_018",
+      "name": "플로로 + 칸타렐라 + 구원 (인멸 에코)",
+      "archetype": "에코",
+      "members": [
+        "플로로",
+        "칸타렐라",
+        "구원"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 플로로 EE 예열 퀵스왑 가능. 3.3 기준 최고 화력 에코 시너지 조합.",
+      "openingSteps": [
+        {
+          "slot": 1,
+          "resonator": "플로로",
+          "actions": [
+            "EE(선예열)",
+            "교대→구원"
+          ],
+          "estimatedSec": 2.0,
+          "note": "오프닝 전용 선예열 퀵스왑"
+        },
+        {
+          "slot": 3,
+          "resonator": "구원",
+          "actions": [
+            "교대",
+            "평",
+            "평3",
+            "강공×3",
+            "Q",
+            "반주→플로로"
+          ],
+          "estimatedSec": 5.5,
+          "note": "에코 피해 부스트 + 크피 버프 전개"
+        },
+        {
+          "slot": 1,
+          "resonator": "플로로",
+          "actions": [
+            "변주",
+            "평(1)",
+            "평(2)",
+            "E(3)E(4)",
+            "평3(5)",
+            "평(6)",
+            "강공",
+            "R(오프필드 전개)",
+            "반주→칸타렐라"
+          ],
+          "estimatedSec": 8.5,
+          "note": "1돌 시 오프닝 평타 3~4타 추가 단축"
+        },
+        {
+          "slot": 2,
+          "resonator": "칸타렐라",
+          "actions": [
+            "변주",
+            "E",
+            "R",
+            "특수 강공(신기루)",
+            "E",
+            "평3(떨림 3pt)",
+            "강E(감각 흡수)",
+            "Q",
+            "반주→구원"
+          ],
+          "estimatedSec": 7.5,
+          "note": "원문 정석: 변주-ER-특수강공-E-평3-강E-Q-반주 (인멸 20% + 스킬 25%)"
+        }
+      ],
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "구원",
+          "actions": [
+            "변주",
+            "평",
+            "평3",
+            "강공×3",
+            "Q",
+            "반주→플로로"
+          ],
+          "estimatedSec": 5.0,
+          "note": "원문 콤보: 변주-평-평평평-강공X3-교대 (에코 피해 부스트 + 크피 버프)"
+        },
+        {
+          "slot": 1,
+          "resonator": "플로로",
+          "actions": [
+            "변주",
+            "평(1)",
+            "평(2)",
+            "E(3)E(4)",
+            "평3(5)",
+            "평(6)",
+            "강공",
+            "R(오프필드 전개)",
+            "반주→칸타렐라"
+          ],
+          "estimatedSec": 9.0,
+          "note": "원문 콤보(괄호는 음표 6개). 공효/궁통 0 특수 구조"
+        },
+        {
+          "slot": 2,
+          "resonator": "칸타렐라",
+          "actions": [
+            "변주",
+            "E",
+            "R",
+            "특수 강공(신기루)",
+            "E",
+            "평3(떨림 3pt)",
+            "강E(감각 흡수)",
+            "Q",
+            "반주→구원"
+          ],
+          "estimatedSec": 7.5,
+          "note": "원문 정석: 변주-ER-특수강공-E-평3-강E-Q-반주 (인멸 20% + 스킬 25%)"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "rot_carlotta_zhezhi_shorekeeper",
+      "partyId": "party_015",
+      "name": "카를로타 + 절지 + 파수인 (카절파 응결)",
+      "archetype": "응결",
+      "members": [
+        "카를로타",
+        "절지",
+        "파수인"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 파수인 → 절지 변주 콤보 → 카를로타 반주 직결 누킹.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "파수인",
+          "actions": [
+            "변주",
+            "평4",
+            "강공",
+            "E",
+            "R",
+            "Q",
+            "반주→절지"
+          ],
+          "estimatedSec": 5.0,
+          "note": "파티 전체 피해 +15%(30초)"
+        },
+        {
+          "slot": 2,
+          "resonator": "절지",
+          "actions": [
+            "변주",
+            "평3",
+            "E",
+            "강공(구성)",
+            "EEE(두루미 소모)",
+            "R",
+            "Q",
+            "반주→카를로타"
+          ],
+          "estimatedSec": 6.0,
+          "note": "원문 콤보: 변주평평평-E평-EEE-해방. 반주: 응결 20% + 공명스킬 25%(14초)"
+        },
+        {
+          "slot": 1,
+          "resonator": "카를로타",
+          "actions": [
+            "변주",
+            "EE",
+            "낙공",
+            "강공",
+            "R(4발+피니시)",
+            "EE(영민 30pt)",
+            "Q",
+            "반주→파수인"
+          ],
+          "estimatedSec": 10.5,
+          "note": "원문 정석(변주EE-낙공-강공-R4발+피니시-EE-Q). 1돌 시 마무리 EE 생략 · 절지 편성 시 공효 110%"
+        }
+      ],
+      "warnings": [
+        "절지 반주 14초는 조기 교대 시 즉시 해제되므로 카를로타 온필드 유지"
+      ]
+    },
+    {
+      "id": "rot_augusta_yuno_shorekeeper",
+      "partyId": "party_014",
+      "name": "아우구스타 + 유노 + 파수인 (전도 강공격)",
+      "archetype": "강공격",
+      "members": [
+        "아우구스타",
+        "유노",
+        "파수인"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 파수인 → 유노 변주·R 달의 순환 → 아우구스타 변주 폭딜.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "파수인",
+          "actions": [
+            "변주",
+            "평4",
+            "강공",
+            "E",
+            "R",
+            "Q",
+            "반주→유노"
+          ],
+          "estimatedSec": 5.0,
+          "note": "파티 전체 피해 +15%(30초)"
+        },
+        {
+          "slot": 2,
+          "resonator": "유노",
+          "actions": [
+            "변주",
+            "R",
+            "점프",
+            "Q·회피",
+            "E",
+            "평3",
+            "E",
+            "강공",
+            "반주→아우구스타"
+          ],
+          "estimatedSec": 6.5,
+          "note": "원문 콤보. 명함 최적 사이클 공효 130~135% 권장"
+        },
+        {
+          "slot": 1,
+          "resonator": "아우구스타",
+          "actions": [
+            "변주",
+            "강공",
+            "평(또는 평꾹떼기)",
+            "Q",
+            "E",
+            "R",
+            "반주→파수인"
+          ],
+          "estimatedSec": 10.5,
+          "note": "원문 평시 콤보: 변주-강공-평-Q-E-R"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "rot_jinhsi_zhezhi_shorekeeper",
+      "partyId": "party_007",
+      "name": "금희 + 절지 + 파수인 (금절파 협동)",
+      "archetype": "협동",
+      "members": [
+        "금희",
+        "절지",
+        "파수인"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 금희 E 예열 → 파수인/절지 협동 세팅 → 금희 변주 브레스.",
+      "openingSteps": [
+        {
+          "slot": 1,
+          "resonator": "금희",
+          "actions": [
+            "E(선예열)",
+            "교대→파수인"
+          ],
+          "estimatedSec": 1.5,
+          "note": "오프닝 전용 금희 E 예열 (2돌 시 생략 가능)"
+        },
+        {
+          "slot": 3,
+          "resonator": "파수인",
+          "actions": [
+            "교대",
+            "평4",
+            "강공",
+            "E",
+            "R",
+            "Q",
+            "반주→절지"
+          ],
+          "estimatedSec": 5.5,
+          "note": "오프닝 별의 영역 전개"
+        },
+        {
+          "slot": 2,
+          "resonator": "절지",
+          "actions": [
+            "변주",
+            "평3",
+            "E",
+            "강공(구성)",
+            "EEE",
+            "R",
+            "Q",
+            "반주→금희"
+          ],
+          "estimatedSec": 6.0,
+          "note": "협동 공격 스택 공급 + 공명 스킬 25% 부스트(14초)"
+        },
+        {
+          "slot": 1,
+          "resonator": "금희",
+          "actions": [
+            "변주",
+            "E",
+            "R",
+            "강E",
+            "평4 연계",
+            "강화E(용 브레스)",
+            "Q",
+            "반주→파수인"
+          ],
+          "estimatedSec": 9.0,
+          "note": "협동 스택 기반 첫 브레스 마무리"
+        }
+      ],
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "파수인",
+          "actions": [
+            "변주",
+            "평4",
+            "강공",
+            "E",
+            "R",
+            "Q",
+            "반주→절지"
+          ],
+          "estimatedSec": 5.0,
+          "note": "벨리나 2돌+판타지변주 교체 시 2~3초 노궁 스킵 가능"
+        },
+        {
+          "slot": 2,
+          "resonator": "절지",
+          "actions": [
+            "변주",
+            "평3",
+            "E",
+            "강공(구성)",
+            "EEE",
+            "R",
+            "Q",
+            "반주→금희"
+          ],
+          "estimatedSec": 6.0,
+          "note": "협동 공격 스택 공급 + 공명 스킬 25% 부스트(14초)"
+        },
+        {
+          "slot": 1,
+          "resonator": "금희",
+          "actions": [
+            "변주",
+            "E",
+            "R",
+            "강E",
+            "평4 연계",
+            "강화E(용 브레스)",
+            "Q",
+            "반주→파수인"
+          ],
+          "estimatedSec": 9.0,
+          "note": "협동 공격 파트너 필수. 궁통 150"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "rot_camellya_roccia_shorekeeper",
+      "partyId": "party_008",
+      "name": "카멜리아 + 로코코(산화) + 파수인 (인멸 평타)",
+      "archetype": "일반 공격",
+      "members": [
+        "카멜리아",
+        "로코코",
+        "파수인"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 정석 3-2-1 순서(파수인→로코코/산화→카멜리아). 4.0 안나(조화 유지 모드) 대체 기용 가능.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "파수인",
+          "actions": [
+            "변주",
+            "평4",
+            "강공",
+            "E",
+            "R",
+            "Q",
+            "반주→로코코"
+          ],
+          "estimatedSec": 5.0,
+          "note": "파티 전체 피해 +15%(30초)"
+        },
+        {
+          "slot": 2,
+          "resonator": "로코코",
+          "actions": [
+            "변주",
+            "평4",
+            "R",
+            "E",
+            "낙공×3",
+            "Q",
+            "반주→카멜리아"
+          ],
+          "estimatedSec": 5.5,
+          "note": "명함(S0) 원문 정석: 변주-평4-R-E-낙공×3-Q-반주 (1돌 시 평4 생략). 반주: 인멸 20% + 일반 공격 25%"
+        },
+        {
+          "slot": 1,
+          "resonator": "카멜리아",
+          "actions": [
+            "변주",
+            "R",
+            "E(개화)",
+            "평/회전 콤보",
+            "강E(일일화)",
+            "강화 평타 연계",
+            "반주→파수인"
+          ],
+          "estimatedSec": 12.0,
+          "note": "이잘키 공효 120% (산화/로코코 반주 14초 유지를 위해 온필드 고정)"
+        }
+      ],
+      "warnings": [
+        "서브딜러(로코코/산화/안나) 반주는 조기 교대 시 즉시 해제"
+      ]
+    },
+    {
+      "id": "rot_xiangliyao_yinlin_shorekeeper",
+      "partyId": "party_040",
+      "name": "상리요 + 음림 + 파수인 (상음파 전도)",
+      "archetype": "전도",
+      "members": [
+        "상리요",
+        "음림",
+        "파수인"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 파수인 → 음림 표식·협동 전개 → 상리요 변주 해방 폭딜.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "파수인",
+          "actions": [
+            "변주",
+            "평4",
+            "강공",
+            "E",
+            "R",
+            "Q",
+            "반주→음림"
+          ],
+          "estimatedSec": 5.0,
+          "note": "파티 전체 피해 +15%(30초)"
+        },
+        {
+          "slot": 2,
+          "resonator": "음림",
+          "actions": [
+            "변주",
+            "E",
+            "평/강공(심판 표식)",
+            "E2",
+            "R",
+            "Q",
+            "반주→상리요"
+          ],
+          "estimatedSec": 5.5,
+          "note": "반주: 전도 20% + 공명 해방 25%(14초). 2돌 시 요구 공효 완화"
+        },
+        {
+          "slot": 1,
+          "resonator": "상리요",
+          "actions": [
+            "변주",
+            "E",
+            "R",
+            "E평E",
+            "평3E",
+            "E평E",
+            "Q",
+            "반주→파수인"
+          ],
+          "estimatedSec": 11.0,
+          "note": "원문 통찰 정석: 선 E 후 R→E평E→평3E→E평E (이잘키 공효 120%)"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "rot_jiyan_mortefi_shorekeeper",
+      "partyId": "party_030",
+      "name": "기염 + 모르테피 + 파수인 (기모파 강공격)",
+      "archetype": "강공격",
+      "members": [
+        "기염",
+        "모르테피",
+        "파수인"
+      ],
+      "durationSource": "estimated_default",
+      "openingNote": "오프닝: 파수인 → 모르테피 해방 협동 전개 → 기염 변주 청룡 강공 난사.",
+      "loopSteps": [
+        {
+          "slot": 3,
+          "resonator": "파수인",
+          "actions": [
+            "변주",
+            "평4",
+            "강공",
+            "E",
+            "R",
+            "Q",
+            "반주→모르테피"
+          ],
+          "estimatedSec": 5.0,
+          "note": "파티 전체 피해 +15%(30초)"
+        },
+        {
+          "slot": 2,
+          "resonator": "모르테피",
+          "actions": [
+            "변주",
+            "EE",
+            "평4",
+            "E",
+            "R(협동 공격)",
+            "Q",
+            "반주→기염"
+          ],
+          "estimatedSec": 5.0,
+          "note": "원문 정석(변주-E-E-평4-E-R-Q). 반주: 강공격 +38%(14초)"
+        },
+        {
+          "slot": 1,
+          "resonator": "기염",
+          "actions": [
+            "변주",
+            "Q",
+            "R(청룡 변신)",
+            "평꾹 유지(강공 난사)",
+            "반주→파수인"
+          ],
+          "estimatedSec": 11.0,
+          "note": "원문 정석: 변주로 특수에너지 30 확보 → 즉시 R 후 평꾹 유지 (공효 130%, 1돌 완화)"
+        }
+      ],
+      "warnings": [
+        "모르테피 반주(+38%, 14초)는 반드시 기염에게 직결"
+      ]
+    }
+  ],
+  "characterCombos": {
+    "갈브레나": {
+      "comboLines": [
+        "다른 공명자와 비교해서 상대적으로 단순한 메커니즘을 가지고 있는데, 전체적 기본 사이클은 변주  -「죄의 불꽃」 게이지가 100%가 될 때까지 기본 공격, 공명 스킬 자유롭게 사용- E  -R-「정화의 불」이 0%가 될 때까지 기본 공격, 공명 스킬 사용- 교대다.",
+        "내부 연소는 4초간 지속되는 자체 공격력 버프 겸 경직 저항 버프로, 「죄의 불꽃」상태에서는 변주와 E로, 「정화의 불」상태에서는 E와 평타의 4번째 공격  및 회피로 부여 가능하므로 사이클 중에 버프가 유지되도록 신경 쓰는 것이 좋다. 추가로 일반 공격 캐릭이라 기본 공격에 특수한 메커니즘이 있는데 다음과 같으니 이들을 고려해서 자신에게 맞는 기본 공격 사이클을 사용하면 된다. 이 특수한 기본 공격은「죄의 불꽃」충전 중이나 「정화의 불」사용 상태와 무관하게 공통이다.",
+        "- 공명 해방 및 변주는 이후 평타 2단 연계가 되므로 R이나 변주-평-평-평(-평)  으로 연계된다.",
+        "예시 : 변주(등장) -> 강평 -> E(또는 회피) -> 평평 -> 강화 E -> 궁 -> 평평평평 -> 회피 -> 평평 -> (강화 해제) 에코 -> 반주(교대)"
+      ],
+      "summary": "갈브레나 (5성 · 용융 · 권총 | 이잘키 공효 `120~` / 궁통 `125`) --- ---"
+    },
+    "감심": {
+      "comboLines": [
+        "기본 공격, 변주 스킬, 공명 스킬이 목표에 명중할 시, 특수 에너지를 회복하게 된다",
+        "감심은 실드와 HP 회복, 몹몰이를 제공할 수 있어서 파티에 투입시 안정성이 크게 높아진다. 반주 스킬로는 공명 해방 피해 부스트를 갖고 있어 공명 해방 피해의 비중이 높은 딜러와의 궁합이 좋다. 단, 실드와 힐을 담당하는 공명 회로에 사실상의 하자가 많아 조합에 애로사항이 많다."
+      ],
+      "summary": "감심 (5성 · 기류 · 권갑 | 이잘키 미수록) --- ---"
+    },
+    "경연": {
+      "comboLines": [
+        "· 일반 공격 3단, 일반 공격 4단, 회피 반격 · 어둠에 내딛는 걸음, 회피 반격 · 빛을 지키는 등불, 공명 스킬 · 황천을 건너는 길, 공명 스킬 · 왕생으로 가는 길, 변주 스킬, 공명 해방을 발동할 경우 및 공명 해방 상태에서 강공격 · 혼백 탈취 혹은 강공격 · 보강(步罡)을 발동할 경우 「기(炁)」 를 획득할 수 있다",
+        "경연은 「기(炁)」완충 상태에서 활성화되는 강화 강공격을 사용하여 데미지를 넣는 캐릭터다. 한편, 강화 강공격은 「생명의 불꽃」으로 강화가 가능한데 총 4회의 강화가 가능하므로 강화 강공격을 4회 쓰고 교대한다. 또한, 양양·현령의 경우처럼 경연은 일반 강공격이 없으므로 평상시 평꾹은 평타로 나간다. 양 상태, 음 상태로 변신이 가능한데 각 상태마다 2번씩 평등하게 강화 강공격을 하므로 굳이 신경 쓸 의민 적다. 각 게이지 및 채우는 법은 다음과 같다.",
+        "- 100PT: E-평, 회피-평, 변주",
+        "즉 기본 사이클은 다음과 같다."
+      ],
+      "summary": "경연 (5성 · 용융 · 대검 | 이잘키 공효 `120~125` / 궁통 `125`) --- ---"
+    },
+    "구원": {
+      "comboLines": [
+        "구원은 서포터로는 변주를 통한 다음 캐릭 에코 어빌리티 부스트와 공명 해방을 통한 크리티컬 데미지 버퍼이나, 3체인 이상일 경우 선택에 따라 메인 딜러로서 에코 어빌리티 부스트를 버리고 자신의 데미지를 강화할 수 있는 능력을 가진다.",
+        "- 변주로 등장 시 400 획득",
+        "- 변주 직후 평타 1회 시 100 획득 가능",
+        "즉, 변주-평-평평평-강공X3-협주 에너지 완충 확인 후 교대를 기본으로 한다. 「검의 독백」게이지가 400일 때 30초 지속되는 에코 데미지 부스트 30% 버프가 바로 적용되며, 「검의 독백」이 600일 때 평타가 강화 평타로 바뀌는 것도 8초의 시간 제한이 있으니 빠르게 사이클을 돌리는 것이 좋다."
+      ],
+      "summary": "구원 (5성 · 기류 · 직검 | 이잘키 공효 `130~` / 궁통 `125`) --- ---"
+    },
+    "금희": {
+      "comboLines": [
+        "- **「용을 타고 하늘로 향해」**: 일반 공격 4단 혹은 변주 스킬 발동 후, 5초 이내에 공명 스킬이 쿨타임 되지 않은 상태에서 누르기",
+        "스킬 설명이 길기 때문에 운영하기 어려워 보이지만 실제로는 상당히 단순하며 '변주E(E)평평평평E'로 요약이 가능하다. 공명해방은 쿨이 긴 편이므로 사이클마다 사용할 수는 없으나 특수 상태 여부에 상관없이 동일한 대미지를 입히기 때문에  사용이 가능할 때마다 써주면 좋다.",
+        "참고로 스택은 엄연히 금희 본인이 타격할 때도 충전되며, 브레스를 쏘기 전의 예열 사이클이 꽤 길기 때문에 굳이 오프필드에서 스택을 꽉 채워서 등장할 필요는 없다. 특히 협동공격이 유지 중인 상태라면 스택을 4할 정도 비워놓고 금희가 출격하더라도 브레스 예열 사이클 돌리는 동안 나머지 스택이 모두 찬다.",
+        "스킬 업그레이드 우선도는 공명 회로(10)＞공명 해방(10)＞변주 스킬(1)＝기본 공격(1)＝공명 스킬(1)이다."
+      ],
+      "summary": "금희 (5성 · 회절 · 대검 | 이잘키 공효 `유효옵` / 궁통 `150`) --- ---"
+    },
+    "기염": {
+      "comboLines": [
+        "기본 공격 및 변주 스킬로 목표에 명중 시, 특수 에너지를 회복하게 된다",
+        "최초 픽업 캐릭터이니만큼 운영 방법은 간단하다. 변주로 등장 시, 특수에너지 30  이 회복이 되므로 바로 공명 해방을 쓰고 평꾹을 하다 끝나면 교대하면 끝이다. 특수 에너지가 50%일 때의 공명해방 계수가 높으므로 사용 유무는 중요한 편이다.",
+        "요약하면 변주-R-해방이 끝날 때까지 평꾹 유지  -에코소환과 동시에 교대.",
+        "유노는 반주 스킬로 강공격 피해 부스트를 제공할 수 있다 보니 기염과 같이 쓸 수가 있다. 유노가 기염에게 최적화되어 있진 않지만, 유노의 강공격 피해 부스트 수치는 모르테피를 능가하는 50%에 달하는 데다가 자체 화력도 매우 강하고 힐까지 가능하다. 하지만 유노는 보통 다른 파티에 쓰이기 때문에 일부러 기염 고점을 노리는 게 아니라면 기염은 모르테피와 파티를 짜는 경우가 많다."
+      ],
+      "summary": "기염 (5성 · 기류 · 대검 | 이잘키 공효 `130` / 궁통 `125`) --- ---"
+    },
+    "능양": {
+      "comboLines": [
+        "강화된 공명 스킬, 변주 스킬, 공명 해방 발동 시, 특수 에너지를 회복하게 된다",
+        "- **「사자의 길」상태**: 변주 스킬이나 공명 해방 발동 후 특수 에너지가 최대치에 도달할 경우 누르기",
+        "크리티컬 무기가 없고, 속성 피해 보너스를 포기하는 대신 크리티컬 관련 옵션을 보충할 수 있는 44111 에코 조합이 불가능한 능양에게 별의 영역으로 부족한 크리티컬 확률과 피해를 올려준다. 다만 필드에 오래 남는 능양의 특성상 파수인의 변주 스킬인 통찰 발동이 까다롭다.",
+        "반주 스킬로 응결 피해 보너스와 공명 스킬 피해 부스트를 제공해 준다. 둘 다 능양에게 유효한 버프이며 절지의 체류시간도 짧은 편이라 능양이 활약할 시간을 늘려주기에 좋다."
+      ],
+      "summary": "능양 (5성 · 응결 · 권갑 | 이잘키 공효 `120` / 궁통 `125`) --- ---"
+    },
+    "단근": {
+      "comboLines": [
+        "단근은 빠른 협주 포지션에 속하기는 하지만 메인 딜러로 사용 가능한 포텐셜을 갖추고 있다. 반주 스킬로 제공되는 인멸 피해 부스트 또한 차별화되는 부분이다. 이로 인해 단근을 쓰는 파티의 경우 ① 단근을 메인 딜러로 쓰는 조합이나 ② 단근의 반주 스킬을 활용 가능한 2딜러 조합이 주로 추천된다.",
+        "힐링에 방어막까지 걸어주는 데다 암흑 효과로 부여하는 방깎, 강화 강공을 통한 몹몰이까지 해준다. 사이클도 짧아서 단근의 긴 온필드 타임에 지장을 주지 않는다. 가끔 단근보다 딜이 잘 나오기도 하는 서포터 픽이다.",
+        "지속 치료에 전체 피해 부스트를 지닌 데다 사이클이 짧아서 단근의 긴 온필드 타임을 보장해 줄 수 있다. 치사 -> 복링 -> 단근으로 이어지는 사이클을 쓰게 되면 반주 연계가 완전하게 이어지기도 한다. 복링의 전자 효과가 큰 의미를 가지지 못한다는 것이 다소 아쉬울 수 있는 부분.",
+        "단근은 강공격 피해, 공명스킬 피해, 공명해방 피해를 두루 활용 가능한데 도기는 반주스킬로 이 중 공명 스킬 피해 부스트를 제공하기 때문에 조합이 괜찮다. 또 도기가 제공해 주는 실드는 생존력이 부족한 단근의 유지력을 높여주어서 파티 안정성을 높이는 데 기여한다. 다만 도기의 사이클이 늘어 질 수 있으므로 도기가 다른 쪽에서 변주 입장해야 하므로 단근이 마지막 타자가 되는 데 주력 딜러를 제대로 두기 어려운 상황이라면 사이클이 늘어 질 수 있으니 주의하는 것 이 좋다."
+      ],
+      "summary": "단근 (4성 · 인멸 · 직검 | 이잘키 미수록) --- ---"
+    },
+    "데니아": {
+      "comboLines": [
+        "데니아의 운용은 변신상태인 「환멸의 모습」에서 「위상 동형 에너지」를 가득 채우면 활성화되는 공명해방을 쓰고 교대하면 된다. 「위상 동형 에너지」를 채우기 위해서는 변신 상태에서 평타나 E를 쓰면 되는데, 「보이드매터 입자」를 소모해서 평타를 강화 가능하지만 「보이드매터 입자」충전은 변신전인 「연극의 모습」에서만 가능하다.",
+        "- 「보이드매터 입자」: 특수게이지. 변신전엔 붉은색, 변신후엔 검보라색으로 바뀌나 명칭은 동일. 변신전엔 변주, 평, E로 채울 수 있다.",
+        "- 변주-평-E 로 완충 가능. 변주가 빠지면 평을 추가적으로 사용한다. 「보이드매터 입자」완충여부와 무관하게 R로 변신가능하다.",
+        "이를 통한 전체 사이클은 **변주-평-E-R-평평평평-EE-R-교대** 다. 사이클이 매우 경직된 편. 한편 「어둠의 핵심」은 인형 아래에 있는 다이아 아이콘 3개를 의미하는데, 시간 기준 충전 방식이라 신경을 쓸 이윤 없다."
+      ],
+      "summary": "데니아 (5성 · 용융 · 증폭기 | 이잘키 공효 `120~125` / 궁통 `125`) --- ---"
+    },
+    "도기": {
+      "comboLines": [
+        "도기가 제공하는 공명 스킬 피해 부스트는 피해 판정의 70% 이상이 공명 스킬로 들어가는 금희에게 유용한 버프이다. 고점을 볼 경우 동일한 공명 스킬 피해 부스트 반주를 갖고 있고 협동 공격에다 딜링 능력도 준수한 절지  에 밀리지만, 4성이라는 접근성으로 인해 절지가 없을 경우 대안으로 도기가 추천된다.",
+        "단점은 반주 시너지 하나만 보고 사용하는지라 종합적인 서포팅 능력은 극단적으로 떨어진다. 게다가 도기는 협동 공격도 보유하고 있지 않기 때문에 남은 한자리에 협공 캐릭터가 필수로 들어가야 한다. 금희 + 도기 조합을 할 경우 도기가 협주게이지 충전 + 협공으로 금희 스택을 쌓아주기 위해 온필드 시간을 길게 잡아야 하기 때문에  필연적으로 전반적인 사이클이 느려지고 특히 도기의 답답한 스킬 속도가 거슬린다면 불편할 수 있다.",
+        "다만 도기 사이클의 딜 로스를 포함하더라도 반주를 받은 금희가 그걸 씹어먹을 정도로 강하고, 오히려 퀵스왑 필요성이 떨어져서 다른 도기 사용 조합에 비해 운용 난이도는 쉬운 편이다. 특히 반주 발사대로 운영하는 만큼 도기 본인과 협주 캐릭터의 육성은 그리 중요하지 않기에 다른 금희 조합 대비 육성 재화를 많이 아낄 수 있으며 역경의 탑 등의 콘텐츠에서는 고효율 캐릭터를 다른 지역으로 돌릴 수 있어서 효율이 더더욱 늘어난다",
+        "치샤는 전체 공격 중에서 공명 스킬 피해 판정으로 들어가는 비중이 약 45%로 가장 높기 때문에 도기의 반주 버프를 잘 누릴 수 있다."
+      ],
+      "summary": "도기 (4성 · 인멸 · 대검 | 이잘키 미수록) --- ---"
+    },
+    "레베카": {
+      "comboLines": [
+        "· 반주 스킬은 다음 등장 캐릭터에게 전체 피해 부스트와 강공격 피해 부스트 효과를 제공한다",
+        "특수 에너지 「나한테 딱이야」가 가득찰 시, 변주 스킬 혹은 공명 스킬을 사용하면 둘 다 내 거야! 상태를 획득하고, 속성 증가 효과를 획득할 수 있다.",
+        "둘 다 내 거야! 속성 증가 효과: 「나한테 딱이야」가 최대치에 도달하면 짧게 눌러 공명 스킬을 발동하거나 혹은 변주 스킬을 발동하여 획득",
+        "레베카는 「광란」이 최대치일 때 활성화되는 평꾹을 사용 후, R을 쓰고 교대한다. 한편, 「헌트리스」모드, 「거츠」모드의 2가지 변신 타입이 있는데, 변신은'E의 사용' 이나 변주로 가능하다. 각 게이지 설명 및 사용, 채우는 법은 다음과 같다."
+      ],
+      "summary": "레베카 (5성 · 전도 · 권총 | 이잘키 공효 `125~130` / 궁통 `125`) --- ---"
+    },
+    "로코코": {
+      "comboLines": [
+        "반주 스킬 발동 후, 다음 등장 캐릭터에게 몹몰이가 가능한 탐색 도구가 제공된다",
+        "로코코의 운영을 요약하면 변주 스킬, 기본 공격 4단, 공명 스킬로 상상력 300pt를 채우고, 이를 모두 소모 후 공명 해방으로 협주 에너지를 채우고 메인 딜러로 넘기는 것이다.",
+        "1. **변주 스킬** (상상력 +100pt)",
+        "파티 내 딜 사이클은 변주 - 평타(4타) - 공명 해방(R) - 공명 스킬(E) - 낙공 3번 - 에코 - 반주이다. 만약 1돌파를 한 상태라면 중간에 평타를 생략하고 공명 해방과 스킬까지만 써도 바로 3단 낙공이 가능한 상태가 된다."
+      ],
+      "summary": "로코코 (5성 · 인멸 · 권갑 | 이잘키 공효 `130` / 궁통 `125`) --- ---"
+    },
+    "루미": {
+      "comboLines": [
+        "기본 공격으로 목표 명중 시 해당되는 모드의 특수 에너지가 축적되며, 변주 스킬 발동 시 노란 불 에너지가 회복된다",
+        "스킬 업그레이드 우선 순위는 공명 회로＞공명 해방＞변주 스킬＞기본 공격＝공명 스킬이다.",
+        "금희는 공명 스킬 피해 위주의 딜러로 루미의 반주 스킬을 효율적으로 받을 수 있다.",
+        "린네의 반주는 범용성+공명해방이고 루미의 해방딜은 해방피해 그대로 들어가서 잘 받아먹을 수 있다. 3버전 시점 좋은 선택지."
+      ],
+      "summary": "루미 (4성 · 전도 · 대검 | 이잘키 미수록) --- ---"
+    },
+    "루시": {
+      "comboLines": [
+        "· 반주 스킬은 파티 내 다른 캐릭터에게 피해 감소 효과를 부여하고, 다음 등장 캐릭터에게 일반 공격 피해 부스트 효과를 제공한다",
+        "- 「TCP」: 위 그림의 가장 위쪽 2개 게이지. 변주, 모든 종류의 평타 전부 , E로 획득 가능하다. 한편 E는 EE로 연계가 가능하다."
+      ],
+      "summary": "루시 (5성 · 회절 · 권총 | 이잘키 공효 `125~130` / 궁통 `125`) --- ---"
+    },
+    "루실라": {
+      "comboLines": [
+        "· 변주 스킬, 공명 스킬, 일반 공격 3단을 발동하면 특수 에너지 「인상」을 회복할 수 있으며, 50pt의 「인상」을 회복할 때마다 자동으로 1장의 「사진」으로 전환되어 인화된다",
+        "루실라는 「사진」3스택을 모아서 R로 변신 후, 평타로 스택으로 소모하고 교대하면 되는 캐릭터다. 버프는 반주 및 공명해방에 붙어있다.",
+        "- 변주로 등장 시 100포인트를 획득 가능하다.",
+        "한편 루실라는 강공격이 없기 때문에 평꾹을 해도 평1,2타는 일반 평타가 나간다. 이를 통한 대체적인 사이클은 다음과 같다."
+      ],
+      "summary": "루실라 (5성 · 응결 · 증폭기 | 이잘키 공효 `0` / 궁통 `0`) --- ---"
+    },
+    "루크·헤르센": {
+      "comboLines": [
+        "기본 공격, 공명 스킬로 명중하거나 변주 스킬 발동 시, 「이코르 에너지의 흐름」을 회복할 수 있다",
+        "루크의 기본 운용은 명조에서 손꼽힐 정도로 매우 단순한데 **평타 4회  -강화 공명 스킬-평타 4회-강화 공명 스킬-평타 4회-강화 공명 스킬** 을 수행하고 평타 한번 더쓴 후, 공명 해방을 쓰고, 교대하면 끝이다. 이를 위한 이런저런 버프는 존재하나 강화 공명 스킬을 쓰기 위한 방법은 평타 횟수를 채우는 것밖에 없으므로  평타 4회-E를 3회 반복하는 것에만 집중하면 된다.",
+        "- 위 그림의 3칸짜리 특수 에너지 게이지. 각 100으로 총 300이 최대치다. 이 게이지는 순수하게 상술된 강화 공명 스킬의 계수 증가 역할만 하므로 있든 없든 루크의 사이클은 달라지지 않는다. 강화 공명 스킬 강화 1회당 100씩 소모된다.",
+        "- 특수 게이지는 평타, 그냥E, 강화E로 매우 적은 수치를 획득 가능하므로 이걸로 채우는 건 낭비에 가까우며 이게 300이 안되면 소모도 안 되고 아무 효과도 없다. 대신, 루크가 변주로 등장할 경우 한 번에 300으로 완충된다."
+      ],
+      "summary": "루크·헤르센 (5성 · 회절 · 권갑 | 이잘키 공효 `120~125` / 궁통 `125`) --- 루크·헤르센 공명 회로 설명..."
+    },
+    "루파": {
+      "comboLines": [
+        "- **추적 사냥**: 루파가 공명 해방 발동 후 파티 내 캐릭터는 추적 사냥 버프를 획득하고, 피해 보너스가 증가되며, 파티 내 캐릭터가 변주 스킬을 발동하면 추적 사냥 효과를 강화할 수 있다",
+        "- **변주 스킬 넌 도망칠 수 없어!**: 추적 사냥 효과가 최대치까지 강화된 후, 루파는 변주 스킬을 발동한다",
+        "루파는 늑대의 혼 2개를 확보한 상태에서 생기는 강화 공명스킬을 **1번** 만 쓰고 교대하는 방식으로 운용한다.",
+        "늑대의 혼 1개당 특수 에너지 늑대의 불 50pt가 필요하다. 늑대의 불은 평타로도 획득할 수 있지만 공명 해방이 파티원 전체에게 버프를 제공하고 직후 발동 가능한 공명 스킬 타파를 사용하면 늑대의 불의 획득 효율이 500% 증가하므로 공명 해방으로 사이클을 시작한다."
+      ],
+      "summary": "루파 (5성 · 용융 · 대검 | 이잘키 공효 `120` / 궁통 `125`) --- ---"
+    },
+    "린네": {
+      "comboLines": [
+        "반주 스킬은 다음 등장 캐릭터에게 전체 피해 부스트와 공명 해방 피해 부스트 효과를 제공한다",
+        "린네는 공명 해방인 '컬러 스프레이 폭발', 반주 스킬인 '시간 날 땐 함께 드라이브!', 특수 일반 공격인 '일반 공격 · 시각적 충격' 이 3가지 버프를 주는 스킬을 발동시킨 후 교대하는 것이 핵심 운용이다. 공명 해방과 반주는 다른 캐릭이 으례 하듯이 대충 때려서 게이지를 채울 수 있으며 시각적 충격을 사용할 때 다 활성화 가능한 데 반해, 시각적 충격은 그냥은 못 쓰고 조건이 덕지덕지 붙은 스킬이므로 **린네의 사이클은 시각적 충격을 사용하는 데 중점** 을 맞춘다.",
+        "- 「스펙트럼」: 120이 최대로, 평타, 공명 스킬, 변주, 회피 반격 사용 시 채워진다. 120을 채워야 「흐르는 빛」충전을 위한 평꾹이 활성화된다. 120 게이지 충전 시 사용되는 공격의 명중 여부는 무관하게 게이지를 채워준다."
+      ],
+      "summary": "린네 (5성 · 회절 · 권총 | 이잘키 공효 `130~` / 궁통 `125`) --- ---"
+    },
+    "릴리": {
+      "comboLines": [
+        "· 공명 해방 적용 기간 동안, 파티 내 캐릭터가 변주 스킬을 발생시키면 파티 내 모든 캐릭터는 피해 버프를 획득하고, 중첩이 가능하다",
+        "· 반주 스킬은 파티 내 모든 캐릭터에게 전체 피해 부스트를 제공한다",
+        "- **공명 해방 · 꿈결의 요람으로**: 짧게 누르면 발동한다. 발동 시, 「꿈의 안식처」에 진입하고 릴리의 다음번 변주 스킬을 강화시킨다. 「꿈의 안식처」 기간 동안, 파티 내 릴리를 제외한 캐릭터가 변주 스킬 발동 시, 일정 범위 내의 목표를 끌어당긴다",
+        "운영법은 엄청나게 단순한데, **평꾹-R-교대** 가 전부. 일반 강공이 없어 평꾹은 일반 평타로 나가는 평꾹 편의성을 가지고 있다. 상세 설명은 다음과 같다."
+      ],
+      "summary": "릴리 (5성 · 회절 · 권총 | 이잘키 공효 `260~` / 궁통 `175`) --- ---"
+    },
+    "모니에": {
+      "comboLines": [
+        "반주 스킬은 파티 내 모든 캐릭터에게 전체 피해 부스트를 제공한다",
+        "모니에는 「정지 질량 에너지」  를 채운 후 소모하면 「상대 운동 에너지」  를 채울 수 있으며, 이를 100% 채운 후, 강공격과 공명 해방을 쓰고 교대하면 끝인 단순한 운용을 가진다. 주요 버프는 마지막 강공격인 강공격 · 반전 , 공명 해방, 반주에 달려 있다.",
+        "- 평평평-평꾹-E-평꾹-R-교대",
+        "- 변주-E-평꾹-R-교대"
+      ],
+      "summary": "모니에 (5성 · 용융 · 대검 | 이잘키 공효 `240` / 궁통 `175`) --- ---"
+    },
+    "모르테피": {
+      "comboLines": [
+        "기본 공격, 공명 스킬, 변주 스킬이 목표에 명중 시, 특수 에너지를 회복하게 된다",
+        "변주 - E - E - 평평평평 - E - R - Q - 교대",
+        "모르테피는 반주 스킬로 강공격 피해 보너스를 제공하는 빠른 협주 캐릭터로, 강공격 피해 판정을 갖고 있는 메인 딜러와의 궁합이 좋다. 공명 해방의 협동 공격 효과는 텀이 0.35초로 굉장히 짧기에 타수가 많은 딜러라면 모르테피의 딜 포텐셜을 최대한 끌어올려 줄 수 있다.",
+        "장리, 브렌트, 루파로 구성된 3용융 조합에서 장리를 모르테피로 대체할 수 있다. 모르테피가 브렌트의 반주를 직접 받게 되는 사이클이 되며 이 파티는 브렌트가 핵심 메인 딜러로 활약한다."
+      ],
+      "summary": "모르테피 (4성 · 용융 · 권총 | 이잘키 미수록) --- ---"
+    },
+    "방랑자·기류": {
+      "comboLines": [
+        "강화된 공중 공격, 변주 스킬, 일반 공격으로 특수 에너지를 회복시킬 수 있다.",
+        "기류방랑자의 운영은 매우 간단한 편으로, 협주에너지를 채운 후, 교대하는 것이 1순위이자 전부다. 협주에너지를 채우기 위한 스킬 사용은 다음과 같다.",
+        "- 기본 사이클은 지상 공명 스킬-공중 평타 2회-낙공을 반복하는 것이 전부. 공중 평타는 최대 2회 가능하고 공중 평타의 타격 여부와 무관하게 파티 회복이 가능하다.",
+        "- 특수 에너지가 가득 차서 공명 스킬이 특수공명스킬로 바뀔 경우 사용 후 교체한다. 특수공명스킬은 전용무기에 달린 버프의 트리거가 되므로 해당 스킬로 협주에너지를 다 채울 수 있을 때 사용 후 교체함으로써 반주 스킬과 전용 무기 버프를 동시에 파티에 적용하는 것이 좋다."
+      ],
+      "summary": "방랑자·기류 (5성 · 기류 · 직검 | 이잘키 공효 `150[피증+공%] / 200[피증+공효]` / 궁통 `150`) --- 방랑자 기류 공명회로 설명 크..."
+    },
+    "방랑자·인멸": {
+      "comboLines": [
+        "일반 공격으로 목표를 명중하거나 변주 스킬과 공명 해방을 발동할 때, 특수 에너지를 회복하게 된다",
+        "- 스킬 사이클 굴리는 법",
+        "방랑자 E - (다른 캐릭터들 사이클 돌리고 돌아온 뒤) - 변주 - E(회로게이지 풀) - 강공(다크 서지) - E(천년의 회류 트리거) - 평3타(빛을 삼키는 해 트리거) - 공명 해방 - 에코 어빌리티 - 평타(남은 회로 소모) - E - 교대",
+        "공명 에너지 회복으로 인랑자의 공명 해방 사이클을 좀 더 원활하게 해준다. 필드에 체류하는 시간이 감심, 단근보다 훨씬 짧으며, 돌파가 낮거나 공명 효율이 낮다면 사이클을 굴릴 때마다 공명 해방을 쓰는 건 불가능하기 때문에, 스펙이 낮다면 오히려 1사이클 1해방이 가능한 양양이 더 효율이 좋을 수도 있다. 단점은 풀돌 양양이 아닌 이상 딜적인 시너지가 전무하다는 것. 공명 효율을 챙기기 시작하거나 인랑자 2돌파를 달성하면 공명 에너지를 채우는데 크게 지장이 없어지기 때문에 육성이 완료된다면 딜 고점은 제일 낮다."
+      ],
+      "summary": "방랑자·인멸 (5성 · 인멸 · 직검 | 이잘키 공효 `120` / 궁통 `125`) --- 방랑자 인멸 공명회로 설명 크..."
+    },
+    "방랑자·전도": {
+      "comboLines": [
+        "· 반주 스킬은 다음 등장 캐릭터에게 번개의 정수를 부여한다. 번개의 정수 발생 후 전체 피해 부스트를 획득한다",
+        "· 방랑자 · 전도가 임계 공명 상태가 아닐 시, 변주 스킬, 기본 공격, 공명 스킬로 피해를 입힐 경우 「솟구치는 번개」를 획득할 수 있다",
+        "· 임계 공명 상태에서 전투 상태에 있을 시, 1초마다 「천둥의 분노」가 소모되고, 밀려온 천개의 소리로 피해를 입힐 경우 「천둥의 분노」를 획득할 수 있다. 임계 공명 상태에서 반주 스킬로 퇴장할 경우, 모든 「천둥의 분노」가 제거된다",
+        "- 기본적인 사이클은 변주를 쓰며 교대한 뒤, 평타와 공명 스킬을 이용해 회로 게이지를 가득 채우는 것으로 시작한다."
+      ],
+      "summary": "방랑자·전도 (5성 · 전도 · 직검 | 이잘키 미수록) --- 전도 방랑자 공명 회로 설명..."
+    },
+    "방랑자·회절": {
+      "comboLines": [
+        "기본 공격, 공명 스킬, 변주 스킬이 목표에 명중 시 특수 에너지를 회복할 수 있다",
+        "그러나 2.0 버전 이후로 광학 부여 효과를 지니게 되었으며, 이로 인해 젠니 와 페비 의 성능을 보조해 주는 캐릭터로 거듭나게 되었다. 단, 퀵스왑 컨트롤에 어느 정도 숙련되어 있어야만 딜사이클을 크게 단축할 수 있다."
+      ],
+      "summary": "방랑자·회절 (5성 · 회절 · 직검 | 이잘키 공효 `120` / 궁통 `125`) --- 방랑자 회절 공명회로 설명 크..."
+    },
+    "벨리나": {
+      "comboLines": [
+        "일반 공격 5단, 공명 스킬, 변주 스킬로 목표에 명중 시, 특수 에너지가 1pt 회복하게 되며, 최대 4pt까지 회복할 수 있다",
+        "- 광합성 에너지를 채우는 방법은 공명 스킬, 변주 스킬, 일반 공격 5단이 있다. 일반 공격을 1단부터 5단까지 쓰는 것은 시전 시간이 지나치게 길기에 쓰지 않으며, 대신 고려할 것은 변주 스킬 없이 교체될 경우 또는 회피 이후 벨리나의 기본 공격이 3단부터 시작한다는 것이다. 즉 교체나 회피 직후 기본공격 3-5단으로 광합성 에너지를 1pt 채울 수 있다.",
+        "- 변주 스킬이 발동되는 동안 벨리나가 공중에 뜨기 때문에 모든 스킬 사용이 불가능하나 벨리나가 땅에 닿는 순간 벨리나가 잠깐 스킬을 쓸 수 있다. 따라서 변주 스킬을 사용했다면 공명 해방을 난타해서 변주 스킬을 취소할 수 있다.",
+        "이를 종합하면 다음과 같은 콤보가 추천된다:"
+      ],
+      "summary": "벨리나 (5성 · 회절 · 증폭기 | 이잘키 공효 `220~` / 궁통 `175`) --- ---"
+    },
+    "복링": {
+      "comboLines": [
+        "공명 해방 효과가 지속되는 동안 파티 내 캐릭터가 변주 스킬 발동 후 파티 내 등장 캐릭터가 피해 버프를 획득한다",
+        "「오뢰 퇴마진」 지속 기간, 파티 내 캐릭터가 변주 스킬 발동 후, 파티 내 등장 캐릭터는 피해 버프를 획득한다",
+        "핵심은 「괘상 · 간(艮)」과 「괘상 · 진(震)」의 2가지 문자. 간은 노란색, 진은 파란색으로 나오며 나온 순서대로 '왼쪽'부터 나열된다. 이걸 조합하면 강공격이 서로 다른 효과를 가지게 되며 순서도 중요한데, 무조건 '오른쪽'에 있는 2개 문자부터 사용한다. 문자가 쌓이는 칸은 4칸으로 이것이 초과되면 맨 왼쪽의 문자부터 하나씩 사라지고 오른쪽에 새로운 문자가 추가된다. 문자 4개를 쌓고 2번의 강공을 해서 「소양(少陽)」과 「소음(少陰)」을 획득 후, 공명 해방을 깔고 교대하는 식으로 운용한다. 각 강공격 사용을 위한 문자 쌓기의 예시는 다음과 같다. 괄호안은 해당 행동으로 얻는 문자.",
+        "이를 통한 사이클 예시는 **평4  -E-평  -강공  -R-교대** 정도이며, 만약 공진 수치 피해를 주는 걸 중시하면 **점프-평-평평  -E-평  -강공  -R-교대** 정도가 된다."
+      ],
+      "summary": "복링 (4성 · 전도 · 증폭기 | 이잘키 미수록) --- ---"
+    },
+    "브렌트": {
+      "comboLines": [
+        "기본 공격, 공명 스킬 그리고 변주 스킬로 목표를 명중할 시, 특수 에너지를 회복할 수 있다",
+        "브렌트의 기본 사이클은 다음과 같다. 변주 - 해방 - 평꾹 - 평 - 강화E - 에코 - 교체로 요약할 수 있다.",
+        "1. 변주 스킬",
+        "상황에 따라 다른 사이클을 추천하나, 해방 이후 회로 게이지를 채우고 강화E 후 퇴장이라는 기본 구조는 동일하다."
+      ],
+      "summary": "브렌트 (5성 · 용융 · 직검 | 이잘키 공효 `270 [최소 250 / 최대 280]` / 궁통 `175`) --- ---"
+    },
+    "산화": {
+      "comboLines": [
+        "E,R 2개만으로도 특수게이지의 파란색 부분을 50%로 만들 수 있으며, 협주에너지는 변주, E, R과 커서 맞추기를 한번 수행하면 100%가 되므로 사이클은 다음과 같다",
+        "- 변주-E-R-평꾹-교대",
+        "만약 변주로 등장하지 않았거나 평꾹의 커서가 빗나가거나 해서 협주에너지가 차지 않았으면 평타를 쓰고 평꾹을 추가로 수행한다.",
+        "산화는 '빠른 협주' 포지션의 캐릭터로 해당 포지션 내에서도 독보적인 협주 게이지 수급 능력을 갖추고 있다. 반주 스킬로 일반 공격 피해 부스트를 제공하기 때문에 일반 공격 피해 포지션의 캐릭터와의 궁합이 좋으나, 체급이 워낙 좋아 변주 - 반주를 빠르게 돌려야 하는 모든 조합에서 뛰어난 성능을 보여 줄 수 있다."
+      ],
+      "summary": "산화 (4성 · 응결 · 직검 | 이잘키 미수록) --- ---"
+    },
+    "상리요": {
+      "comboLines": [
+        "공명 스킬 하나의 이치의 쿨타임이 7초이므로, 만물의 법칙 1,3번째는 E평E로, 2번째는 평평평E로 발동한다. 다시 말해 공명 해방 발동 후 통찰 상태에서의 콤보는 E평E - 평평평E - E평E가 된다.",
+        "상리요의 협주 에너지를 채우기 위해서 공명 스킬 기본 추론도 사이클당 최소 1회 발동시켜야 한다. 사이클을 시작할 때 기본 추론을 발동하고 공명 해방을 쓰는 게 좋다.",
+        "공명 스킬 기본 추론과 공명 회로의 공명 스킬 만물의 법칙은 모두 스왑 캔슬이 가능하다. 다만 공명 해방 시 콤보 도중 스왑 캔슬은 주의해야 할 것이, 1,2번째 만물의 법칙을 스왑 캔슬하면 반주 스킬의 효과를 이후 만물의 법칙에서 적용받지 못한다. 음림이 파트너인 경우 25%의 공명 해방 피해 부스트와 20%의 전도 피증을 포기하게 되므로 스왑 캔슬은 마지막 3번째에서만 쓸 것을 추천하며, 장리가 파트너인 경우 짧은 버프 시간 때문에 반주 스킬의 이점이 적으므로 스왑 캔슬을 모두 사용할 것을 추천한다.",
+        "스킬 업그레이드 우선순위는 공명 회로=공명 해방>공명 스킬로, 기본 공격과 변주스킬은 올릴 필요 없다."
+      ],
+      "summary": "상리요 (5성 · 전도 · 권갑 | 이잘키 공효 `120` / 궁통 `125`) --- ---"
+    },
+    "샤콘": {
+      "comboLines": [
+        "일반 공격 4단과 변주 스킬 발동 시, 1칸의 특수 에너지를 획득할 수 있다.",
+        "- **희소한 소리를 사용하여 음률의 독주 진행**: +++ 혹은 변주 스킬++",
+        "일반 공격 4단 또는 변주 스킬로 특수 에너지 음률 3스택을 쌓고 특수 강공격 네박자 중주를 사용한 후, 공명 해방을 쓰고 퇴장하는 것이 샤콘의 기본 운영이다.",
+        "- 공명 스킬 이후 일반 공격은 2단부터, 변주 스킬 이후 일반 공격은 3단부터, 공중 공격 2단 이후 일반 공격은 4단부터 나간다."
+      ],
+      "summary": "샤콘 (5성 · 기류 · 권총 | 이잘키 공효 `120~` / 궁통 `125`) --- ---"
+    },
+    "설지": {
+      "comboLines": [
+        "설지의 특수 에너지는 4pt가 최대이며, 특수 에너지가 차 있을 때에 공명스킬 혹은 강공격을 사용하면 협주 게이지를 추가로 회복할 수 있다. 따라서 특수 에너지를 채워서 공명스킬, 강공을 쓰는 중에 공명해방도 사용하고, 협주에너지가 가득 차면 교대하는 것이 운용의 전부다. 사이클은 다음과 같다.",
+        "특히나 설지는 5돌파 시 아군 사망 시 100% 로 부활시켜주는 성능이 있으므로 도전 컨텐츠에서는 힐링을 위해 자주 등장시킬 필요조차 낮다. 때문에 메인딜러-서브딜러만으로 조합이 완성되는 수준의 퀵스왑 파티에서 유용하게 활약할 수 있다. 주로 설지로 천뢰를 뿌려놓고, 서브딜러의 사이클 후 메인딜러로 천뢰를 주워 20초 간 천뢰 효과를 받으며 딜하다가 다시 설지로 돌아오는 식의 플레이다.",
+        "설지는 힐러 포지션이면서 반주 스킬을 통해 파티에 스킬 피해 부스트 버프를 제공해 주기 때문에 파티 안정성과 DPS 증가를 기대할 수 있는 캐릭터다. 따라서 특출난 조합이 있지는 않으며 어떤 파티에 투입하여도 제 역할을 할 수 있다. 다만 5성인 벨리나, 파수인에 비해 성능이 좋지는 않아 둘보다 채용 우선 순위는 떨어진다."
+      ],
+      "summary": "설지 (4성 · 응결 · 증폭기 | 이잘키 미수록) --- ---"
+    },
+    "쇄명": {
+      "comboLines": [
+        "· 쇄명이 합일을 보유하고 반주 스킬을 발동할 시, 함께한 약속 효과를 획득하고, 합일 파티의 전도 피해를 증가시킬 수 있다",
+        "쇄명은 '피어난 염원' 상태와 '깊은 염원'상태의 2모드가 있으며, 위 그림의 맨 위 2개가 '피어난 염원' 상태, 아래 4개가 '깊은 염원' 상태다. 합일은 공명해방에 달려 있으며, 깊은 염원 상태에서만 사용가능하다. 사이클 자체는 지극히 단순한데, **E, 평타, 평꾹-E에 불이 들어오면 E** 가 전부며 특수 강공은 없으나 평꾹 편의성은 가지고 있다보니 전체 사이클은 '평꾹-EE'가 끝이고 변주로 등장하면 **평꾹-E** 가 끝이다. 각 단계별 운용은 다음과 같으며 피어난 염원 상태건, 깊은 염원 상태건 게이지명은 「그릇된 집착」으로 동일하다. 게이지 수치는 800pt가 100%",
+        "- 변주로 등장 시, 바로 깊은 염원 상태로 돌입한다.",
+        "즉, 여기서의 사이클은 평꾹-E에 불이 들어오면 E 이며, 변주로 진입시엔 이 상태는 없다."
+      ],
+      "summary": "쇄명 (5성 · 전도 · 직검 | 이잘키 공효 `120~125` / 궁통 `125`) --- ---"
+    },
+    "수수": {
+      "comboLines": [
+        "· 반주 스킬은 파티 내 모든 캐릭터에게 전체 피해 부스트를 제공한다"
+      ],
+      "summary": "수수 (5성 · 응결 · 증폭기 | 이잘키 공효 `260~` / 궁통 `175`) --- ---"
+    },
+    "시그리카": {
+      "comboLines": [
+        "시그리카는 3개의 게이지를 가지고 있으며 그중 「마침표」를 100pt 획득 후 E꾹을 통해 딜을 하고 교대한다. 각 게이지의 설명과 획득 법은 다음과 같다.",
+        "- 스스로 소환한 에코도 포함하는데, 「마침표」획득을 위한 평꾹 시 30pt씩 소모하여 강화한다. 게이지가 있든 없든 기본 사이클은 달라지지 않으나 예외적으로 사이클 시작 전, 20pt나 50pt만 채울 수 있을 경우엔 사이클 시작 전에 에코 소환을 한번 하는 건 의미가 있다.",
+        "「마침표」100pt  가 차면 E에 노란 불이 들어오며 E꾹을 하면 강화 E가 나오고 사이클을 종료한다.",
+        "- 변주로 등장 시 , 20초 내에 「룬」1개를 획득하면 동일한 색상의 「룬」1개를"
+      ],
+      "summary": "시그리카 (5성 · 기류 · 권갑 | 이잘키 공효 `150` / 궁통 `125`) --- ---"
+    },
+    "아우구스타": {
+      "comboLines": [
+        "고유 스킬 · 타오르는 결의, 반주 스킬 · 불굴의 군가 및 공명 스킬 · 영원한 불패의 태양 · 습격을 통해 「위협」을 획득할 수 있다",
+        "이를 통한 각 사이클 예시는 다음과 같다.",
+        "- 평시: 변주 등장-강공  -평(또는 평꾹떼기 #)  (-에코 )-E  -R",
+        "- 변주로 등장하지 않았을 경우: 평, 강공, 회피 공격, E등을 자유롭게 사용해서 전세와 찬란한 권력 게이지 충전"
+      ],
+      "summary": "아우구스타 (5성 · 전도 · 대검 | 이잘키 공효 `125~` / 궁통 `125`) --- 아우구스타 공명 회로 설명 크..."
+    },
+    "안나": {
+      "comboLines": [
+        "· 반주 스킬은 다음 등장 캐릭터에게 일반 공격 피해 부스트와 전체 피해 부스트를 제공한다",
+        "· 장미로 물든 은가시 형태에서 변주 스킬 · 가시장미의 핏빛 형벌, 공명 스킬 · 장미로 피어난 탐욕 발동 시, 혹은 일반 공격 · 가시장미의 서곡, 일반 공격 · 검은 달의 무곡 · 개막, 회피 반격 · 장미로 물든 은가시로 목표 명중 시, 「욕망의 골짜기」를 획득한다. 「욕망의 골짜기」가 가득 찰 시, 안나가 장미로 물든 은가시 형태에 있을 경우, 공명 스킬 · 몸을 사르는 욕망을 발동하고, 붉은 달의 그림자 형태에 진입할 수 있다",
+        "안나는 변신 후, 피의 탐닉을 소모하는 평 4타 사용, 반주로 버프를 넣는 서브 딜러다. 변신 전, 모자를 쓴 모습이 장미로 물든 은가시 상태, 변신 후, 모자를 벗은 상태를 붉은 달의 그림자 형태라 부른다. 모든 종류의 강공격이 아예 없으므로 모든 평꾹=일반 평타다. 게이지는 3종류가 있으며 다음과 같다."
+      ],
+      "summary": "안나 (5성 · 용융 · 증폭기 | 이잘키 공효 `125~` / 궁통 `125`) --- ---"
+    },
+    "알토": {
+      "comboLines": [
+        "딜러로 사용할 경우, 제자리에서 회로를 최대로 채우고 달리는 것이 아닌 공명 회로의 안개 잠복 상태가 자동 종료되기 전에 평타 사용 시 평타가 단축되어 바로 새로운 안개가 생성되는 것을 활용해 공명 스킬 - 평타 - 안개 잠복 - 평 345타로 안개 생성과 안개탄 2~3개의 짧은 안개 잠복을 빠르게 반복하는 것이 기본 사이클이다. 공명 해방을 끼울 경우 분신과 안개의 위치 조절을 위해 해방 - 스킬 - 공중 공격 - 평타 순으로 사용하게 된다.",
+        "서포터로 사용할 경우, 주로 공명 스킬의 어그로 탱킹과 빠른 협주를 보고 사용하게 되는데, 이 경우 딜러 사이클과 다르게 공명 스킬 - 해방 순으로 사용 후 안개탄 스택을 모아 공명 해방의 안개로 안개 잠복 상태에 돌입하는 방식이 유효하다. 안개탄이 6발 전부 생성되려면 잠복 상태를 어느 정도 유지할 필요가 있으며 잠복이 종료되어야 발사된다는 단점은 퀵스왑으로 보완 가능하다.",
+        "알토의 반주 스킬인 기류 피해 부스트를 온전히 받아 줄 수 있는 메인 딜러. 그러나 기염의 피해 유형은 강공격 피해가 대부분이기 때문에 23%의 기류 피해 부스트보단 38%의 강공격 피해 부스트를 선호해서 일반적으로 기염 파티를 구성할 때 모르테피 를 주로 선택한다. 모르테피를 사용하는 파티가 점점 늘어나면서 속성이 기류로 통일 된 기염과 알토의 조합도 쓸만하게 됐다.",
+        "서로의 반주로 기류 피해 부스트를 받아 먹을 수 있다. 샤콘이 없고 산화가 다른 파티일 때는 알토를 서브 딜러로 써야 하는데 산화 투입 시보다 고점이 근소하게 더 높고 페비와 기랑자를 투입해서 풍식 효과로 전환하는 것보다 조작이 간단하다. 물론 진짜로 카르티시아에 기류랑자를 투입하고 난 뒤에 나머지 한자리가 정말로 없을 때나 사용하는 것으로 애초에 HP 계수인 카르티시아가 알토에게 받아 먹을 수 있는 거라곤 알토가 변주로 넣어주는 기류 피해 부스트 정도밖에 없는데 카르티시아 본인이 기류 피해 부스트를 꽤 많이 받아 먹는 터라 효용성에서 아직은 평가가 많이 갈린다."
+      ],
+      "summary": "알토 (4성 · 기류 · 권총 | 이잘키 미수록) --- ---"
+    },
+    "앙코": {
+      "comboLines": [
+        "- 온필드 딜러로서는 공명 해방 발동 동안의 누킹에 의존한다. 따라서 힐러 > 버퍼 > 딜러로 이어지는 정석적인 교대 플레이에서 매 사이클마다 공명 해방을 제때 발동시키는 것이 중요하다. 공명 해방 발동 중에는 일반 공격 피해 > 공명 스킬 피해 > 공명 해방 피해 순의 비중을 가져, 일반 공격 부스터인 산화  가 같이 붙는다.",
+        "- 앙코-산화 조합의 강점은 다음과 같다. 1) 산화의 최대 장점 중 하나인 빠른 교대를 통해 앙코의 온필드 타임을 극대화하면서도 전체 사이클은 효율적으로 압축할 수 있다. 2) 평상시 패링에 어려움이 있는 앙코를 대신하여 산화가 패링을 담당해 줄 수 있다. 3) 선택으로 확정 획득이 가능한 5성 상시 캐릭터 + 4성 배포 캐릭터라서 구성이 매우 쉽다. 이 때문에 많은 캐릭터와 조합이 나온 현재로서도, 앙코-산화 조합은 역경의 탑 등의 보스전 공략에서 메인스트림으로 자리잡고 있다.",
+        "- 퀵스왑 딜러의 경우, 일반 공격과 공명 해방을 제외한 앙코의 모든 공격 수단이 스왑 컨트롤 가능하다는 점을 적극 활용한다. 앙코는 공명 스킬과 공명 회로(풀 게이지 강공격) 모두 평범하게 쓸 경우 고정된 위치에서 시전 시간을 길게 가져가는 탓에, 그동안 적의 공격에 무방비로 노출되는 등 사용감이 좋지 않은 데다 메이저 세팅인 용융 세트 중에서도 지옥불 기사를 메인 에코로 사용할 경우 마지막의 느릿한 3타에서 같은 문제가 있다. 그러나 전투 메커니즘 상 채널링 속성의 스킬은 최초 시전 후에 다른 캐릭터로 교대하여도 계속 발동이 이어진다는 특성을 이용하면 상황이 반전된다. 한시적이지만 복수의 캐릭터가 필드에 공존함으로써 각 스킬의 쿨타임 공백을 최소화할 수 있는 것이다. 퀵스왑은 이러한 DPS 이득을 극대화하는 전략이다.",
+        "- 퀵스왑 딜러의 파트너는 퀵스왑 운용이 가능한지, 그리고 사이클이 잘 맞물려 돌아가는지의 여부가 중요하다. 반주 스킬을 비롯한 시너지 효과는 있으면 좋지만 최우선 기준은 아니다. 때문에 1.0 기준으로는 반주 스킬의 덕을 볼 수 없는 음림 이나 감심 과 같이 쓰였다. 통상 퀵스왑 파티는 메인 딜러에게 버프를 몰아주는 정석적인 경우보다 운용 피로도가 높았기 때문에, 이때까지는 전단의 앙코-산화 조합이 조금 더 많이 쓰였다. 그러던 와중 1.1 버전에 새로운 5성 용융 딜러인 장리 가 출시되면서, 퀵스왑 파티로서 장리-앙코 조합이 급부상했다."
+      ],
+      "summary": "앙코 (5성 · 용융 · 증폭기 | 이잘키 공효 `120` / 궁통 `125`) --- ---"
+    },
+    "양양": {
+      "comboLines": [
+        "일반 공격 4단, 강공격 파생, 공명 스킬 또는 변주 스킬로 목표에 명중 시, 특수 에너지를 회복하게 된다",
+        "양양은 파티원의 공명 해방 게이지를 채워 줄 수 있는 시너지 딜러 캐릭터이므로, 공명 해방 사이클이 중요한 캐릭터와 궁합이 좋다. 따라서 어느 파티에 들어가든 사이클을 빠르게 굴리게 해주는 윤활유 역할을 수행할 수 있으나, 그 외 뚜렷한 특색은 없기 때문에 양양을 중심으로 조합을 짜지는 않는 편이다."
+      ],
+      "summary": "양양 (4성 · 기류 · 직검 | 이잘키 미수록) --- ---"
+    },
+    "양양·현령": {
+      "comboLines": [
+        "양양 현령은 2가지 자세인 검술 · 푸름 , 검술 · 깃털일 때 강화 강공격을 한 번씩 하고 교대한다. 강화 강공격 사용 시, 25초 쿨타임을 가진 크리 데미지 160% 버프가 각각 걸리는데, 푸름 상태일 때는 푸름 용, 깃털 상태일 때는 깃털 용 버프가 자동 발동하며 시전이 끝나거나 교대하면 바로 각각에 대해 25초 쿨타임이 적용되므로 각 자세마다 한 번씩 강공격을 시전해야 한다. 강화 강공격 발동을 위해서는 「푸른 현령」2조각이 필요한데 이를 획득하기 위한 주요 매커니즘은 다음과 같다.",
+        "- 2\\. 변주 스킬로 등장 시 1pt 획득",
+        "「푸른 현령」 은 모드 상태와 상관없이 공유한다. 또한 공명 해방 사용 시 푸른 현령을 획득함과 동시에 회로 게이지「흐르는 소리」를 전부 소모해 강화 공명스킬을 활성화시키므로, 해당 스킬을 사용해 또다시 푸른 현령 1pt를 획득해 즉시 강공격을 활성화할 수 있다. 한편, 푸름 상태, 깃털 상태에서는 한 번씩 강화 강공격을 해야 크리티컬 피해 160% 효과를 볼 수 있으므로 각 모드당 강화 강공격을 한 번씩 쓴다고 생각하고 사이클을 돌려야 한다. 따라서 실전에서의 사이클은 다음과 같다.",
+        "변주 스킬로 등장(푸른 현령 1pt 획득) - 기본 공격을"
+      ],
+      "summary": "양양·현령 (5성 · 인멸 · 직검 | 이잘키 공효 `125~130` / 궁통 `125`) --- 양양·현령 공명 회로 설명 크..."
+    },
+    "에이메스": {
+      "comboLines": [
+        "- 「동기화율」: 강화 E스킬과 공명 해방, 강공격을 제외한 에이메스의 모든 공격이 적에게 적중하거나 1차 공명 해방, 변주 스킬 사용 시 일정량 획득하며, 강화 공명 스킬 '빛나는 날개의 합주'를 사용하는 데 100pt를 소모, 2차 공명 해방 사용 시 전부 소모한다.",
+        "- 「공명률」: 강화 E스킬과 1차 공명 해방 발동 시에 1pt를 획득하며, 1차 공명 해방의 경우 변주 스킬 발동 15초 이내에 사용 시 1pt를 추가로 획득한다. 2차 공명 해방 사용 시 전부 소모한다.",
+        "또한 공명 회로 효과에 더불어 타 스킬들에도 사이클을 짜는 데에 주의해야 할 사항이 몇 가지 있다."
+      ],
+      "summary": "에이메스 (5성 · 용융 · 직검 | 이잘키 공효 `120~125` / 궁통 `125`) --- ---"
+    },
+    "여우의 별자리": {
+      "comboLines": [
+        "· 공명 모드 · 합일에 있을 시, 여우의 별자리는 변주 스킬을 빠르게 여러 차례 발동할 수 있고, 합일 관련 시스템의 캐릭터와 호응하여 파티 피해를 증가시킬 수 있다",
+        "공명 모드 · 합일, 공명 모드 · 전자의 2가지 모드가 있는데, 기본 사이클은 달라지지 않지만 공명 모드 · 합일일 경우엔 「마음의 비춤」단계를 스킵한다. 각 게이지, 상태는 다음과 같다.",
+        "- 변주, 평타, E 명중 시 획득 가능.",
+        "즉, 기본 상태에서의 사이클은 변주-평타와 E-평꾹-R"
+      ],
+      "summary": "여우의 별자리 (5성 · 전도 · 증폭기 | 이잘키 공효 `120~125` / 궁통 `125`) --- 여우의 별자리 공명 회로 설명..."
+    },
+    "연무": {
+      "comboLines": [
+        "명조에서 가장 특이한 운용방식을 가진 캐릭터로 시작하자마자 특정 스킬을 '하나만' 쓰고 교대해야 한다. 핵심은 E사용 시 생기는 '뇌전의 쐐기'다.",
+        "즉, E-교대-「예봉」완충시점에서 온필드-E꾹-평 지속-E쿨타임이 돌아오면 R-E가 기본 사이클. 변주, 반주는 별다른 파티버프가 없으나 공명해방에 파티 경직 저항력이 증가 버프가 달려있다."
+      ],
+      "summary": "연무 (4성 · 전도 · 권갑 | 이잘키 미수록) --- ---"
+    },
+    "유노": {
+      "comboLines": [
+        "- **달의 순환 상태에 진입**: 일반 공격 3단, 변주 스킬 혹은 공명 스킬 · 최초의 움직임 발동 후, 일정 시간 내에 짧게 누르기",
+        "유노는 협주 에너지  가 100%일 때 활성화되는 강공격 후 교대하는 식으로 운용한다.",
+        "- 영성은 변주, 공명 해방, E-E나 공명 해방 이후 평타로  획득 가능하다. 최적 사이클은 변주 후 바로 공명 해방으로 100 모두 채우게 된다.",
+        "이를 통한 기본 사이클은 **변주-공명 해방  -점프  (직후 Q-회피 )-E-평평평-E  -강공  -교대** 정도이나 상황에 따라 공격을 추가할 수 있다. 에코는 소환형이라 공중에서도 발동이 가능하므로 협주 에너지가 완충되어 강공을 쓰기 전에 적당할 때 쓰면 된다."
+      ],
+      "summary": "유노 (5성 · 기류 · 권갑 | 이잘키 공효 `130~` / 궁통 `125`) --- ---"
+    },
+    "유호": {
+      "comboLines": [
+        "절지의 주요 딜링 수단은 재두루미의 협동 공격 피해이므로 유호의 협동 공격 피해 부스트를 잘 받아먹을 수 있다. 절지와 유호 조합을 운영할 경우 절지를 어떤 포지션에 쓰냐에 따라 조합이 달라지는데, 절지를 서브 딜러로 사용한다고 치면 메인 딜러에는 금희  가 투입되어, 유호 → 절지 → 금희순으로 사이클을 운영하게 된다. 한편, 절지를 메인으로 굴린다고 치면 남은 자리에는 산화  가 투입되는데 # # 절지에게 유호와 산화의 피해 부스트 버프를 몰아주기 위해 유호 → 절지 → (퀵 스왑) → 산화 → 절지순으로 사이클이 굴려진다. 유호의 부스트는 교대해도 사라지지 않기에 유호로 사이클을 시작해야 한다."
+      ],
+      "summary": "유호 (4성 · 응결 · 권갑 | 이잘키 미수록) --- ---"
+    },
+    "음림": {
+      "comboLines": [
+        "1. 변주 스킬, 공명 스킬, 또는 기본 공격으로 심판 게이지를 100pt까지 채운다.",
+        "2. 기본 공격, 변주 스킬, 또는 공명 해방을 통해 적에게 죄악의 표식을 부여한다.",
+        "음림의 사이클은 매우 짧으며, 많은 스킬들이 긴 모션을 가지고 있기에 생존 가능성을 높이고 DPS를 높이기 위해선 스킬을 쓰고 모션이 시작되자마자 빠르게 교체하는 스왑 캔슬을 적극적으로 활용해서 퀵 스왑 플레이를 해야 한다. 특히 3단 일반 공격, 4단 일반 공격, 공명 스킬 천둥의 폭발, 천면 매혹의 모션이 기므로 사용 후 스왑 캔슬을 사용해야 한다. 교체 직후 쓰는 일반공격의 경우 2단 공격부터 나가니 유의하자.",
+        "- 변주 스킬 광풍의 뇌정: 심판 게이지 +30pt"
+      ],
+      "summary": "음림 (5성 · 전도 · 증폭기 | 이잘키 공효 `120` / 궁통 `125`) --- ---"
+    },
+    "장리": {
+      "comboLines": [
+        "1. 공명 스킬, 변주 스킬, 일반 공격 4단, 또는 공중 공격 4단을 통해 심안 상태에 진입한다.",
+        "장리 스킬의 피해량 지분은 고루 분포되어 있으며 우선순위는 공명 스킬 > 공명 회로 = 공명 해방 > 기본 공격 = 변주 스킬 순이다. #",
+        "브렌트는 반주 스킬로 용융 피해 부스트와 공명 스킬 부스트를 제공하는 장리에게 있어 최적의 파트너이다. 다른 캐릭터로 교체하면 반주 스킬이 꺼지므로 브렌트로부터 교체했을 때 장리의 핵심 공격인 이화의 화신 2번을 몰아 쓰는 것을 추천한다.",
+        "루파는 장리의 반주 버프인 용융 피해 부스트와 공명 해방 피해 부스트를 온전히 받아먹을 수 있다. 또한 루파의 공명 해방은 노도 및 해일급 적을 상대로 파티 전체에게 용융 피해 부스트 10%를 제공하고 3용융일 경우 추가로 10% 증가시킨다."
+      ],
+      "summary": "장리 (5성 · 용융 · 직검 | 이잘키 공효 `120` / 궁통 `125`) --- ---"
+    },
+    "절지": {
+      "comboLines": [
+        "기본 공격으로 목표를 명중하거나 변주 스킬을 발동할 시, 특수 에너지를 회복하게 된다",
+        "변주 스킬과 기본 공격을 통해 축적한 영감을 소모하여 두루미의 그림자를 소환한다. 두루미의 그림자는 좌, 중, 우 총 3마리까지 소환할 수 있고 소환한 후 강화된 공명 스킬을 사용할 때마다 두루미의 그림자를 소모하여 공격한다.",
+        "1. 변주 스킬(영감 45pt 회복) → 기본 공격 3회(영감 45pt 회복)로 영감을 채운다. 만약 변주로 등장하지 않으면 평타로 영감을 채운다.",
+        "2. 공명 스킬 무형의 형상화(영감 60pt 소모)  → 강공격 · 구성(영감 30pt 소모)   로 영감을 모두 소모하고 두루미의 그림자 좌우, 중을 소환한다."
+      ],
+      "summary": "절지 (5성 · 응결 · 증폭기 | 이잘키 공효 `130` / 궁통 `125`) --- ---"
+    },
+    "젠니": {
+      "comboLines": [
+        "젠니의 사이클을 요약하면, 특수 에너지(잉여 에너지)를 가득 채운 후 강화 E(위기 처리 예방책)를 쓴 후, 공명 해방(재연소)을 발동시키고 채워진 강화된 특수 에너지(불빛)을 소모하며 평타를 치다가 공명 해방(최후의 순간)을 발동하는 것이다.",
+        "**젠니의 기본 콤보 예시: E평평 - 교체 후 다른 캐릭터 사이클 - 변주 - 강화E - R - 평평평 반복(중간에 E로 패링 가능) - R - 이하반복**",
+        "기본적으로는 위의 사이클을 따르지만, 강화E의 모션이 길고 젠니의 파티 파츠 특성상 퀵스왑 시 손해를 보는 것이 없기 때문에  퀵스왑이 적극 추천된다. 파티 사이클의 DPS 압축에도 좋을뿐더러 공효 컷을 내리기에도 좋은 편.",
+        "사이클을 보다 자세히 설명하면 다음과 같다."
+      ],
+      "summary": "젠니 (5성 · 회절 · 권갑 | 이잘키 공효 `125~130` / 궁통 `125`) --- ---"
+    },
+    "청초": {
+      "comboLines": [
+        "청초는 공명 회로인 「금심(琴心)」, 「검운(劍韻)」을 채우면 사용 가능한 특수 강공격을 발동하면 '선인의 몸' 상태가 된다. 이 상태에서 바뀐 공명 회로인 「심검의(心劍意)」를 채우면 활성화되는 특수 강공격을 한 후 교대한다. 공명 회로가 준비되기 전에는 강공격이 없으므로 이때의 평꾹은 일반 공격으로 진행된다.",
+        "- 일반 공격 1, 4타, 변주 후 E, 지상 E",
+        "- 일반 공격 2, 3타, 공중공격 1,2,3타, 공중 E, 변주",
+        "보통 변주 - 공중 일반 공격 1, 2, 3  -지상 3, 4  - E를 쓰면 양쪽이 완충된다. E에 불이 들어올 때 써야 「금심(琴心)」 이 채워지며 불이 안 들어왔을 때 E를 쓰면 「검운(劍韻)」이 채워지므로 성급하게 E를 쓰면 이래저래 꼬이니 주의할 것. 또한, 일반 공격 2, 3타 이후에 E를 써도 「검운(劍韻)」이 채워지는 E로 나가므로 공중 일반 공격을 평꾹으로 진행하는 것보단 확실하게 평평평평평을 쓰는 게 좋다. 만약 변주 스킬을 발동하지 않았다면 일반 공격을 추가적으로 진행하여 채운다."
+      ],
+      "summary": "청초 (5성 · 기류 · `[인게임 확인]` | 이잘키 공효 `120~125` / 궁통 `125`) --- ---"
+    },
+    "치사": {
+      "comboLines": [
+        "암흑 효과 스택을 추가하고 목표의 방어력을 감소시킨다. 반주 스킬은 목표의 이상 효과 스택 최대치를 증가시키고 파티 내 캐릭터에게 방어력 무시 효과를 제공한다",
+        "치사는 파티 버퍼 겸 힐러 및 적 디버퍼로 협주 에너지를 채워서 교대하면 버프를 주고, 적에게 사이클을 돌리다 보면 알아서 적에게 디버프도 주면서 파티 버프도 주고, 자체 강화도 되는데 힐도 하는, 할 게 많아 보이나 실제론 단순하게 운용 가능케 구성되어 있다.",
+        "- 변주 등장 시 20",
+        "치사의 평타는 5타로 구성되어 있는데, 이중 4타째는 3단계로 구성되어 있어 실질적으론 7타로 보면 되며, 공명 스킬 사용 후엔 바로 평타 3단을 발동 가능하다. 즉, 톱니바퀴의 잔향 100 이전 기본 사이클은 다음과 같다."
+      ],
+      "summary": "치사 (5성 · 인멸 · 대검 | 이잘키 공효 `130` / 궁통 `125`) --- ---"
+    },
+    "치샤": {
+      "comboLines": [
+        "기본 공격, 공명 스킬, 변주 스킬로 특수 에너지를 회복시킬 수 있다",
+        "브렌트의 반주 스킬인 용융 피해와 공명 스킬 피해 부스트는 장리에게 최적화되어 있지만 치샤도 공명 스킬 피해의 비중이 크기 때문에 브렌트와의 조합이 유효하다. 치샤가 브렌트의 부스트를 받는 사이클로 파티를 구성할 수 있고, 반대로 치샤의 6돌 효과에 있는 일반 공격 피해 증가 효과를 브렌트에게 줄 수도 있다.",
+        "이론상 치샤에게 있어 가장 최적의 파트너이다. 공명 해방 시너지는 물론 융용 시너지까지 온전히 받을 수 있기 때문에 장리의 반주 버프를 최대로 받을 수 있다. 장리 자체가 퀵스왑에 적합한 캐릭터이다 보니 주로 퀵 스왑으로 활용되는 편."
+      ],
+      "summary": "치샤 (4성 · 용융 · 권총 | 이잘키 미수록) --- ---"
+    },
+    "카르티시아": {
+      "comboLines": [
+        "「카르티시아」 형태: 카르티시아의 일반 공격 마지막 1단, 강공격 혹은 변주 스킬, 공명 스킬은 필드에 서로 다른 세 자루의 「검의 그림자」를 각각 소환한다. 필드에 「검의 그림자」가 있을 시, 카르티시아가 낙하 공격을 발동하면 필드에 있는 「검의 그림자」를 흡수하여 흡수한 종류의 총합에 따라 서로 다른 정도의 추가 피해를 입힌다",
+        "카르티시아는 기본적으로 '카르티시아 형태'에서 버프를 쌓고 '플뢰르 드 리스 형태'로 변신해 큰 피해를 입히는 사이클을 갖고 있다. 핵심은 카르티시아 형태에서 깔아둘 수 있는 검의 그림자를 총 3개 흡수해 플뢰르 드 리스로 변신, 공격을 통해 회로를 쌓아 2차 해방을 발동하는 것.",
+        "변주 스킬로 등장했을 경우를 가정했을 때, 가장 기본적인 사이클은 다음과 같다.",
+        "즉, 변주평평평 - E 낙공 - R(변신) - 평꾹(선입력)평평 - 평평 - E평평E - 평평평 - R 순으로 운용하면 된다. '공명의 메아리 · 플뢰르 드 리스'의 에코 스킬(Q)은 소환형인 데다가 공격력 계수라 딜 기여도 거의 없으므로 공명 에너지를 채우는 목적으로 사이클 도중 원하는 타이밍에 깔아두면 된다."
+      ],
+      "summary": "카르티시아 (5성 · 기류 · 직검 | 이잘키 공효 `120` / 궁통 `120`) --- ---"
+    },
+    "카를로타": {
+      "comboLines": [
+        "변주 스킬, 공명 스킬, 강공격 등 스킬 발동 시, 「가소성 결정체」를 획득한다.",
+        "변주 스킬, 회피 반격 발동 혹은 「가소성 결정체」를 소모 시, 「영민」을 획득한다.",
+        "2. 변주 스킬(영민 +30pt, 가소성 결정체 +3)",
+        "7. 에코(스왑 캔슬) - 반주 스킬"
+      ],
+      "summary": "카를로타 (5성 · 응결 · 권총 | 이잘키 공효 `130` / 궁통 `125`) --- ---"
+    },
+    "카멜리아": {
+      "comboLines": [
+        "변주 스킬로 특수 에너지를 회복시킬 수 있다",
+        "핵심은 「붉은 동백꽃 · 꽃술」을 반드시 채운 후, 「붉은 동백꽃 · 꽃망울」 10스택이면서 협주 에너지를 최대로 채웠을 때 공명 스킬 일순의 꽃을 발동시키는 것이다. 「붉은 동백꽃 · 꽃술」을 채우기 위해 반드시 변주 스킬을 쓰면서 등장할 필요가 있다. 카멜리아에게 변주 스킬 두 번을 몰아주는 3121 운영이 DPS가 더 높기는 하나 5% 정도로 321과 비교해 큰 차이가 나는 것은 아니다.#",
+        "기본 공격 콤보 또는 만개 상태의 넝쿨의 춤 콤보가 꽃망울 10스택을 쌓는 주 수단이자 만개 직전 상태에서의 주 공격 수단이다. 기본 공격 콤보는 5단에 추격 스킬이 달려 있어 이동이 많은 보스전에 유리하며 상대적으로 계수가 더 높다. 넝쿨의 춤 콤보는 도중에 이동이 불가능하기에 제자리에서 회피만 사용해야 하나 보스전에서는 공중에서 일부 패턴 파훼 가능 및 패링 판정이 좋고 공격 범위가 넓기에 잡몹전에도 유리하다. 둘 다 일반 공격키를 일일이 누를 필요 없이 일반 공격을 길게 누르다 빛나는 표식이 뜰 때 떼는 것만으로 해당 콤보가 발동된다.",
+        "카멜리아는 얼핏 보기엔, 상태 변화를 하나로 유지해서 싸울 것 같지만 실제로는 만개 상태와 일반 상태를 오가면서 싸워야 한다. 기본적으로 만개 상태에서 평꾹을 해도 10스택까지 차지 않으며 만개 상태로 일순 사용 뒤 만개 직전 상태로 들어가 평꾹을 해도 회로가 전부 소모되지 않는다. 그리고 이걸 다시 이어 가기엔 안 그래도 긴 사이클이 더욱 늘어지게 된다. 따라서 카멜리아는 일반 상태와 만개 상태를 오가면서 차는 스택과 소모되는 회로게이지까지 모두 이용해야 한다. 예를 들어, 만개 상태에서 6스택까지만 평꾹을 한 뒤 막타를 치고 만개 상태를 풀면 10스택까지 찬다. 해당 모션은 퀵스왑이 가능하니 E를 누르고 바로 스왑을 하는 식으로 활용 가능하다."
+      ],
+      "summary": "카멜리아 (5성 · 인멸 · 직검 | 이잘키 공효 `120` / 궁통 `125`) --- ---"
+    },
+    "카카루": {
+      "comboLines": [],
+      "summary": "카카루 (5성 · 전도 · 대검 | 이잘키 공효 `130` / 궁통 `125`) --- ---"
+    },
+    "칸타렐라": {
+      "comboLines": [
+        "변주 스킬, 공명 스킬, 공명 해방은 「몽롱」을 회복하며, 「몽롱」 보유 시, 강공격을 사용하면 강화 상태에 진입한다.",
+        "변주 스킬, 공명 스킬, 공명 해방, 일반 공격 3단을 통해 몽롱 3pt 이상을 모아 강화 상태(신기루 상태)에 진입한 후, 일반 공격을 통해 떨림 3pt를 모아 강화 E(감각 흡수)를 발동시킨다. 칸타렐라의 기본 콤보는 다음과 같다:",
+        "1. 변주 스킬의 발동 여부에 따라:",
+        "1. 변주 스킬(몽롱 +1pt) - (일반 공격 3단(몽롱 +1pt))"
+      ],
+      "summary": "칸타렐라 (5성 · 인멸 · 증폭기 | 이잘키 공효 `130` / 궁통 `125`) --- ---"
+    },
+    "파수인": {
+      "comboLines": [
+        "- **별의 영역**: 발동 후 별의 영역을 펼쳐 BUFF 효과를 획득한다. 별의 영역이 지속되는 동안, 근처 파티 내 캐릭터가 변주 스킬을 발동하면 BUFF 효과를 추가로 획득할 수 있다",
+        "- **통찰**: 별의 영역 · 해금이 지속되는 동안, 파수인이 변주 스킬을 발동한다",
+        "- **합쳐진 별**: 파수인의 반주 스킬 효과가 지속되는 동안, 캐릭터가 공격을 받거나 피격 후 공중에 뜬 상태인 경우 / 눌러 회피 성공으로 간주된다. 해당 효과는 횟수 제한이 있다",
+        "핵심은 협주 에너지를 빠르게 채워 반주 스킬을 발동시키는 것과, 해방을 쓴 이후 교체해서 다른 캐릭터들의 변주 스킬 2회로 별의 영역 · 해금을 활성화하는 것이다."
+      ],
+      "summary": "파수인 (5성 · 회절 · 증폭기 | 이잘키 공효 `240 / 230[오류 사용시]` / 궁통 `175`) --- ---"
+    },
+    "페비": {
+      "comboLines": [
+        "요약하면 페비의 기본 콤보는 다음과 같다.",
+        "스킬 업그레이드 우선 순위는 공명 회로(10)＞공명 스킬(10)＞공명 해방(10)＞기본 공격(6)＝변주 스킬(6)이다."
+      ],
+      "summary": "페비 (5성 · 회절 · 증폭기 | 이잘키 공효 `120` / 궁통 `125`) --- ---"
+    },
+    "플로로": {
+      "comboLines": [
+        "플로로의 운영을 요약하면 6개의 음표를 획득한 후 특수 강공격 '마지막 작곡'을 발동하고 공명 해방을 쓴 후 교대하는 것이다.",
+        "즉, 변주 평(1) - 평(2)  - E(3)E(4) - 평평평(5) 평(6) - 강공 - 해방 - 교대가 기본 콤보이다. (괄호 안의 숫자는 음표 개수) 반주 스킬에 강화된 공격 · 헤카테2회 사용이 붙어 있으므로 교대 전 협주 게이지 완충을 확인하는 것이 좋다.",
+        "강공 전의 콤보로 회피-평, E-평, 평평평-E도 가능하다. 에코 소환은 언제 사용하든 무방하나 전무사용시엔 E평전에 사용해서 에코소환-평E의 데미지 상승을 노릴 수 있다. 이 사이클이 길다 보니 EE를 하고 파티사이클을 돌린 후, 다시 EE를 굴리는 식으로, 음표 6개를 모으기전까지 퀵스왑딜러처럼 조작하기도 한다. 1체인을 돌파하면 기본 2음표로 시작하여 음표를 모으는 시간을 단축할 수 있다.",
+        "약간 과장해서 '젠니에게 있어 페비가 있어야 한다면, 플로로에겐 칸타렐라가 있어야 한다'라고 할 정도로 칸타렐라는 중요도가 높다. 플로로는 온필드에서는 공명 스킬 피해, 공명해방 이후 오프필드에서는 에코 어빌리티 피해를 주는 특징이 있는데 칸타렐라는 반주를 통해 온필드에서의 플로로를 강화하고, 판정이 다른 에코 어빌리티를 4번까지 발동하면서 플로로의 오프필드 화력을 극대화한다. 2번 서브딜러면서도 회복을 담당해서 3번 구성을 자유롭게 해주는 것도 강점. 대안이 좀 있긴 하지만 플로로는 돌파할수록 '강화된 공격 · 헤카테'에서 나오는 에코 어빌리티 피해의 딜비중이 높아지므로 칸타렐라가 없으면 플로로의 딜은 1/3 이상 하락한다 봐도 무방하다."
+      ],
+      "summary": "플로로 (5성 · 인멸 · 증폭기 | 이잘키 공효 `0` / 궁통 `0`) --- ---"
+    },
+    "히유키": {
+      "comboLines": [
+        "· 현세의 나 형태에 있을 시, 일반 공격 · 현세의 나 3단과 변주 스킬을 발동할 경우 특수 에너지 「염원」을 획득할 수 있다. 「염원」이 가득 찰 시, 강화된 강공격 강공격 · 서리 결정 · 현세의 나를 발동할 수 있으며 공명 해방 끌어온 내 가능성 · 독심을 해제한다. 끌어온 내 가능성 · 독심 발동 후, 히유키는 선견력 형태로 전환된다",
+        "히유키는 카르티시아와 비슷한 변신딜러로 마찬가지로 정형화된 사이클이 없으므로 필수 부분만 언급한다. 변신 전 통상 상태를 '현세의 나' 형태, 변신 후엔 '선견력 형태'라 불린다.",
+        "- 변주로 2칸",
+        "을 획득 가능하다. 게이지가 모두 차면 평타에 불이 들어오고 평꾹을 하면 활을 3번 쏘고  공명해방에 불이 들어오는데 이때 R을 누르면 변신한다. 한편, 평타는 3타까지 있으며 모니에의 경우처럼 평꾹을 유지하면 알아서 R에 불이 들어오는 단계까지 공격을 한다. 즉, 변신을 위한 기본 사이클은 다음과 같다."
+      ],
+      "summary": "히유키 (5성 · 응결 · 직검 | 이잘키 공효 `120~125` / 궁통 `125`) --- ---"
+    }
+  }
+}
