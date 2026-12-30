@@ -16,6 +16,7 @@ describe('퀵스왑 다중 스텝 사이클 내보내기/불러오기 검증', (
     members: ['장리', '브렌트', '루파'],
     durationSource: 'user_custom',
     openingNote: '장리 E 후 즉시 브렌트 퀵스왑 연계',
+    memo: '1사이클: 브렌트 해방 공효 250% 필수\n2사이클: 루파 반주 직후 장리 해방 콤보 연결',
     openingSteps: [
       { slot: 1, resonator: '장리', actions: ['E', '교대'], estimatedSec: 1.5, note: '심안 예열' },
       { slot: 3, resonator: '브렌트', actions: ['E', '공평', '교대'], estimatedSec: 2.5, note: '' },
@@ -44,6 +45,9 @@ describe('퀵스왑 다중 스텝 사이클 내보내기/불러오기 검증', (
     expect(parsed.cycle.openingSteps).toHaveLength(4);
     expect(parsed.cycle.loopSteps.map((s) => s.slot)).toEqual([3, 2, 1, 2, 1]);
     expect(parsed.cycle.members).toEqual(['장리', '루파', '브렌트']);
+    expect(parsed.cycle.memo).toBe(
+      '1사이클: 브렌트 해방 공효 250% 필수\n2사이클: 루파 반주 직후 장리 해방 콤보 연결',
+    );
     expect(parsed.cycle.isCustom).toBe(true);
   });
 

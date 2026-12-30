@@ -4,6 +4,7 @@ import {
   ArrowUp,
   Copy,
   Download,
+  FileText,
   Plus,
   Save,
   Trash2,
@@ -80,6 +81,7 @@ export function EditorPage() {
   function cloneForEdit(src: PartyRotation): PartyRotation {
     return {
       ...src,
+      memo: src.memo ?? '',
       members: [...src.members],
       warnings: [...src.warnings],
       openingSteps:
@@ -122,7 +124,8 @@ export function EditorPage() {
       name: `${customPartyMembers.join(' + ')} (새 커스텀)`,
       archetype: '커스텀',
       durationSource: 'user_custom',
-      openingNote: '오프닝 참고 메모를 입력하세요.',
+      openingNote: '커스텀 사이클입니다.',
+      memo: '',
       isCustom: true,
     };
     setDraft(cloneForEdit(fresh));
@@ -334,6 +337,14 @@ export function EditorPage() {
                     <span className="text-xs font-semibold text-slate-100 truncate">
                       {rot.name}
                     </span>
+                    {rot.memo?.trim() && (
+                      <span
+                        className="inline-flex items-center px-1 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/35 shrink-0"
+                        title="전체 사이클 메모가 작성되어 있습니다"
+                      >
+                        <FileText className="w-2.5 h-2.5" aria-hidden="true" />
+                      </span>
+                    )}
                     <span
                       className={`font-display text-[9px] px-1 py-0.5 rounded shrink-0 ${
                         ownedCnt === rot.members.length
@@ -460,6 +471,30 @@ export function EditorPage() {
               className="w-full px-3 py-2 rounded-lg text-xs bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-sky-400"
             />
           </div>
+        </div>
+
+        {/* Whole-cycle Memo (separate from per-step note) */}
+        <div className="p-3 rounded-xl bg-slate-900/65 border border-slate-800 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="custom-cycle-memo"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-200"
+            >
+              <FileText className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
+              전체 사이클 메모
+            </label>
+            <span className="text-[10px] text-slate-400">
+              스텝별 참고 메모와 별도 · 파티 & 사이클 화면 및 JSON 내보내기에 함께 저장
+            </span>
+          </div>
+          <textarea
+            id="custom-cycle-memo"
+            rows={3}
+            value={draft.memo ?? ''}
+            onChange={(e) => setDraft({ ...draft, memo: e.target.value })}
+            placeholder="예: 오프닝 퀵스왑 타이밍, 공명효율 전제(예: 모니에 240%+), 보스 패턴 대응 팁 등 전체 사이클 운영 설명을 자유롭게 기록하세요."
+            className="w-full px-3 py-2 rounded-lg text-xs bg-slate-950/90 border border-slate-700/85 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400 resize-y leading-relaxed"
+          />
         </div>
 
         {/* Phase Tabs + Quickswap Slot Add Bar */}

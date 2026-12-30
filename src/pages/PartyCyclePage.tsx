@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  FileText,
   Heart,
   Layers,
   PlusCircle,
@@ -273,6 +274,7 @@ export function PartyCyclePage({
       members: [...resolved.members],
       durationSource: 'user_custom',
       openingNote: resolved.openingNote,
+      memo: resolved.memo ?? '',
       warnings: [...resolved.warnings],
       openingSteps: resolved.hasDistinctOpening
         ? resolved.openingSteps.map((s) => ({
@@ -819,6 +821,28 @@ export function PartyCyclePage({
             </button>
           </div>
         </div>
+
+        {/* Whole-cycle Memo Card (when custom cycle has an overall explanation memo) */}
+        {resolved.memo?.trim() && (
+          <div className="ui-panel rounded-2xl p-3.5 border border-sky-500/35 bg-sky-500/[0.06] space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-200">
+                <FileText className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
+                전체 사이클 메모
+              </span>
+              <button
+                type="button"
+                onClick={onGoToEditor}
+                className="text-[11px] text-sky-300 hover:text-sky-200 cursor-pointer"
+              >
+                편집기에서 수정 →
+              </button>
+            </div>
+            <p className="text-xs text-slate-200/95 leading-relaxed whitespace-pre-line">
+              {resolved.memo.trim()}
+            </p>
+          </div>
+        )}
 
         {/* Dedicated Slot 1 / 2 / 3 Quick-Swap Panel */}
         {activeEvaluatedGroup && (

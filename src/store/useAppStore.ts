@@ -207,6 +207,7 @@ export interface AppState {
   // Actions
   setResonatorSpec: (name: string, patch: Partial<UserResonatorSpec>) => void;
   toggleOwned: (name: string) => void;
+  selectAllOwned: (names?: string[]) => void;
   clearAllOwned: () => void;
   selectRotation: (rotationId: string) => void;
   selectPartyGroup: (groupId: string) => void;
@@ -406,6 +407,21 @@ export const useAppStore = create<AppState>((set, get) => ({
     const cur = get().specs[name];
     if (!cur) return;
     get().setResonatorSpec(name, { owned: !cur.owned });
+  },
+
+  selectAllOwned: (names) => {
+    set((state) => {
+      const targetSet = names ? new Set(names) : null;
+      const next: Record<string, UserResonatorSpec> = {};
+      for (const [k, v] of Object.entries(state.specs)) {
+        next[k] = !targetSet || targetSet.has(k) ? { ...v, owned: true } : v;
+      }
+      return {
+        specs: next,
+        customPartyMembers: syncCustomMembersWithOwned(state.customPartyMembers, next),
+      };
+    });
+    persistState(get());
   },
 
   clearAllOwned: () => {

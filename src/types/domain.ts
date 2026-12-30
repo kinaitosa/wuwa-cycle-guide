@@ -119,6 +119,7 @@ export interface PartyRotation {
   members: string[];
   durationSource: string;
   openingNote: string;
+  memo?: string;
   openingSteps?: RotationStep[];
   loopSteps: RotationStep[];
   warnings: string[];
@@ -306,6 +307,7 @@ export interface ResolvedRotation {
   archetype: string;
   members: string[];
   openingNote: string;
+  memo?: string;
   hasDistinctOpening: boolean;
   openingSteps: ResolvedRotationStep[];
   loopSteps: ResolvedRotationStep[];

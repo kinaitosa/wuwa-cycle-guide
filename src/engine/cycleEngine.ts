@@ -682,6 +682,7 @@ export function buildResolvedRotation(
     archetype: rotation.archetype,
     members: rotation.members,
     openingNote: rotation.openingNote,
+    memo: rotation.memo,
     hasDistinctOpening,
     openingSteps,
     loopSteps,

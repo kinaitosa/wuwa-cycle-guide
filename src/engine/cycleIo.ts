@@ -67,6 +67,8 @@ export function serializeCycleToJson(cycle: PartyRotation): string {
       isCustom: true,
       partyId: null,
       members: deriveMembersFromSteps(cycle.loopSteps, cycle.members),
+      openingNote: cycle.openingNote ?? '',
+      memo: typeof cycle.memo === 'string' ? cycle.memo : '',
       openingSteps: cycle.openingSteps?.map((s) => ({
         ...s,
         actions: [...s.actions],
@@ -158,6 +160,7 @@ export function parseCycleFromJson(
       durationSource: 'user_custom',
       openingNote:
         typeof candidate.openingNote === 'string' ? candidate.openingNote : '',
+      memo: typeof candidate.memo === 'string' ? candidate.memo : '',
       openingSteps: openingSteps && openingSteps.length > 0 ? openingSteps : undefined,
       loopSteps,
       warnings,

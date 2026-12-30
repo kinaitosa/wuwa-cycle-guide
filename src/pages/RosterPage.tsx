@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Check,
+  CheckCheck,
   ChevronDown,
   ChevronUp,
   RotateCcw,
@@ -38,7 +39,7 @@ export function RosterPage({
   selectedResonatorName,
   onSelectResonatorName,
 }: RosterPageProps = {}) {
-  const { specs, setResonatorSpec, toggleOwned, clearAllOwned } = useAppStore();
+  const { specs, setResonatorSpec, toggleOwned, selectAllOwned, clearAllOwned } = useAppStore();
   const [internalSelectedName, setInternalSelectedName] = useState<string>('안나');
   const selectedName = selectedResonatorName ?? internalSelectedName;
   const setSelectedName = (name: string) => {
@@ -134,8 +135,19 @@ export function RosterPage({
             </div>
             <button
               type="button"
+              onClick={() => selectAllOwned()}
+              disabled={ownedCount === RESONATORS.length}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/45 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap transition-colors duration-150"
+              title={`전체 공명자(${RESONATORS.length}명)를 모두 보유 상태로 선택합니다`}
+            >
+              <CheckCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              전체 선택
+            </button>
+            <button
+              type="button"
               onClick={clearAllOwned}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-slate-800/85 hover:bg-slate-700/90 text-slate-200 border border-slate-700 cursor-pointer transition-colors duration-150"
+              disabled={ownedCount === 0}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-slate-800/85 hover:bg-slate-700/90 text-slate-200 border border-slate-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap transition-colors duration-150"
               title="보유 체크를 모두 해제합니다"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
