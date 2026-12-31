@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   ArrowLeftRight,
   CheckCircle2,
   Eye,
   EyeOff,
   FileText,
+  Gamepad2,
   Heart,
+  Keyboard,
   Layers,
   PlusCircle,
   Repeat,
@@ -18,6 +21,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { PARTIES, RESONATORS, ROTATIONS_DB } from '../data';
+import { getActiveGamepadBindings } from '../engine/actionFormatter';
 import { getWatchedBindingKeys } from '../engine/actionTracker';
 import { pickAutoOwnedParty } from '../engine/autoPartyBuilder';
 import {
@@ -33,7 +37,81 @@ import { formatResonatorWithMode } from '../engine/resonatorModes';
 import { useAppStore } from '../store/useAppStore';
 import { ResonatorAvatar } from '../components/ResonatorAvatar';
 import { OverlayHud } from '../overlay/OverlayHud';
-import type { OverlayDisplayToggles, PartyRotation } from '../types/domain';
+import type {
+  OverlayDisplayToggles,
+  PartyRotation,
+  ResolvedRotation,
+} from '../types/domain';
+
+interface LivePartyHudPreviewProps {
+  rotation: ResolvedRotation;
+  activeStepsCount: number;
+  onToggleTrackerSynced: () => void;
+}
+
+/**
+ * 고빈도 상태(stepElapsedSec, trackerHitCount, keyHistory 등)만 단독 구독해
+ * 인게임 입력/타이머 중 30개 파티 카드 목록이 리렌더링되지 않도록 격리한다.
+ */
+function LivePartyHudPreview({
+  rotation,
+  activeStepsCount,
+  onToggleTrackerSynced,
+}: LivePartyHudPreviewProps) {
+  const {
+    overlay,
+    activeStepIndex,
+    timerRunning,
+    stepElapsedSec,
+    trackerActive,
+    trackerStepIndex,
+    trackerActionIndex,
+    trackerHitCount,
+    keyHistory,
+  } = useAppStore(
+    useShallow((s) => ({
+      overlay: s.overlay,
+      activeStepIndex: s.activeStepIndex,
+      timerRunning: s.timerRunning,
+      stepElapsedSec: s.stepElapsedSec,
+      trackerActive: s.trackerActive,
+      trackerStepIndex: s.trackerStepIndex,
+      trackerActionIndex: s.trackerActionIndex,
+      trackerHitCount: s.trackerHitCount,
+      keyHistory: s.keyHistory,
+    })),
+  );
+
+  return (
+    <OverlayHud
+      rotation={rotation}
+      settings={overlay}
+      activeStepIndex={activeStepIndex}
+      timerRunning={timerRunning}
+      stepElapsedSec={stepElapsedSec}
+      trackerActive={trackerActive}
+      trackerStepIndex={trackerStepIndex}
+      trackerActionIndex={trackerActionIndex}
+      trackerHitCount={trackerHitCount}
+      keyHistory={keyHistory}
+      isPreview
+      onTogglePhase={() => useAppStore.getState().toggleActivePhase()}
+      onToggleActionTracker={onToggleTrackerSynced}
+      onClearKeyHistory={() => useAppStore.getState().clearKeyHistory()}
+      onStepPrev={() => useAppStore.getState().stepPrev(activeStepsCount)}
+      onStepNext={() => useAppStore.getState().stepNext(activeStepsCount)}
+      onToggleTimer={() => useAppStore.getState().toggleTimer()}
+      onReset={() => useAppStore.getState().resetPlayback()}
+      onToggleLock={() => {
+        const cur = useAppStore.getState();
+        const nextLocked = !cur.overlay.locked;
+        cur.updateOverlayLocal({ locked: nextLocked });
+        window.wuwaOverlay?.setOverlayLocked(nextLocked);
+      }}
+      onSelectStep={(idx) => useAppStore.getState().setActiveStepIndex(idx)}
+    />
+  );
+}
 
 interface PartyCyclePageProps {
   onOpenOverlay: () => void;
@@ -63,13 +141,7 @@ export function PartyCyclePage({
     favoriteGroupIds,
     customPartyMembers,
     overlay,
-    activeStepIndex,
-    timerRunning,
-    stepElapsedSec,
     trackerActive,
-    trackerStepIndex,
-    trackerActionIndex,
-    trackerHitCount,
     selectRotation,
     selectPartyGroup,
     setGroupSlotMember,
@@ -80,18 +152,41 @@ export function PartyCyclePage({
     deleteCustomRotation,
     purgeUnownedAutoRotations,
     setPhaseDisplayMode,
+    setInputMode,
     setActionDisplayMode,
     swapLiberationAndEchoKeys,
-    toggleActivePhase,
     toggleDisplayOption,
     toggleActionTracker,
-    stepNext,
-    stepPrev,
-    toggleTimer,
-    resetPlayback,
-    setActiveStepIndex,
     updateOverlay,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((s) => ({
+      specs: s.specs,
+      customRotations: s.customRotations,
+      selectedRotationId: s.selectedRotationId,
+      activeGroupId: s.activeGroupId,
+      groupSlotOverrides: s.groupSlotOverrides,
+      favoriteGroupIds: s.favoriteGroupIds,
+      customPartyMembers: s.customPartyMembers,
+      overlay: s.overlay,
+      trackerActive: s.trackerActive,
+      selectRotation: s.selectRotation,
+      selectPartyGroup: s.selectPartyGroup,
+      setGroupSlotMember: s.setGroupSlotMember,
+      toggleFavoriteGroup: s.toggleFavoriteGroup,
+      setCustomPartyMember: s.setCustomPartyMember,
+      setCustomPartyMembers: s.setCustomPartyMembers,
+      upsertCustomRotation: s.upsertCustomRotation,
+      deleteCustomRotation: s.deleteCustomRotation,
+      purgeUnownedAutoRotations: s.purgeUnownedAutoRotations,
+      setPhaseDisplayMode: s.setPhaseDisplayMode,
+      setInputMode: s.setInputMode,
+      setActionDisplayMode: s.setActionDisplayMode,
+      swapLiberationAndEchoKeys: s.swapLiberationAndEchoKeys,
+      toggleDisplayOption: s.toggleDisplayOption,
+      toggleActionTracker: s.toggleActionTracker,
+      updateOverlay: s.updateOverlay,
+    })),
+  );
 
   const [partyFilter, setPartyFilter] = useState<'READY' | 'FAVORITE' | 'ALL'>('ALL');
   const [partySort, setPartySort] = useState<PartySortMode>('latest');
@@ -1086,42 +1181,115 @@ export function PartyCyclePage({
             )}
           </div>
 
-          {/* Quick Display Toggles for Optional Info + Keybind / Korean Mode */}
+          {/* Quick Display Toggles for Optional Info + Input Preset + Keybind / Korean Mode */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-slate-400 mr-0.5">표기:</span>
-              {(
-                [
-                  [
-                    'keybind',
-                    `키 (${overlay.keyBindings.skill}/${overlay.keyBindings.liberation}/${overlay.keyBindings.echo}/${overlay.keyBindings.tuneBreak || 'F'})`,
-                  ],
-                  ['korean', '스킬·해방·에코'],
-                  ['both', '키+명칭 병기'],
-                ] as const
-              ).map(([mode, lbl]) => (
+              <div className="inline-flex items-center rounded-md border border-slate-700 bg-slate-900 p-0.5 mr-0.5">
                 <button
-                  key={mode}
                   type="button"
-                  onClick={() => setActionDisplayMode(mode)}
-                  className={`px-2 py-0.5 rounded-md border cursor-pointer transition-colors ${
-                    overlay.actionDisplayMode === mode
-                      ? 'bg-amber-500/20 text-amber-200 border-amber-400/60 font-semibold'
-                      : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+                  aria-pressed={(overlay.inputMode ?? 'keyboard') === 'keyboard'}
+                  onClick={() => setInputMode('keyboard')}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
+                    (overlay.inputMode ?? 'keyboard') === 'keyboard'
+                      ? 'bg-sky-500/25 text-sky-100 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
                   }`}
+                  title="키보드 · 마우스 프리셋"
                 >
-                  {lbl}
+                  <Keyboard className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  키마
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={swapLiberationAndEchoKeys}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-400/45 cursor-pointer transition-colors"
-                title="공명 해방(R)과 에코(Q) 키바인딩을 즉시 맞바꿉니다"
-              >
-                <ArrowLeftRight className="w-3 h-3" />
-                Q↔R 스왑
-              </button>
+                <button
+                  type="button"
+                  aria-pressed={(overlay.inputMode ?? 'keyboard') === 'xbox'}
+                  onClick={() => setInputMode('xbox')}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
+                    (overlay.inputMode ?? 'keyboard') === 'xbox'
+                      ? 'bg-emerald-500/25 text-emerald-100 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                  title="Xbox 패드 기본 프리셋 (X/Y/RT/LB+X/B · XInput 실시간 추적)"
+                >
+                  <Gamepad2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  Xbox
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={(overlay.inputMode ?? 'keyboard') === 'dualsense'}
+                  onClick={() => setInputMode('dualsense')}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
+                    (overlay.inputMode ?? 'keyboard') === 'dualsense'
+                      ? 'bg-indigo-500/28 text-indigo-100 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                  title="듀얼센스 / PS 기본 프리셋 (□/△/R2/L1+□/○ · 네이티브 HID + XInput)"
+                >
+                  <Gamepad2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  PS
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={(overlay.inputMode ?? 'keyboard') === 'switch'}
+                  onClick={() => setInputMode('switch')}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
+                    (overlay.inputMode ?? 'keyboard') === 'switch'
+                      ? 'bg-rose-500/28 text-rose-100 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                  title="닌텐도 스위치 프로콘 기본 프리셋 (Y/X/ZR/L+Y/A · 네이티브 HID + XInput)"
+                >
+                  <Gamepad2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  Switch
+                </button>
+              </div>
+              <span className="text-slate-400 mr-0.5">표기:</span>
+              {(() => {
+                const curMode = overlay.inputMode ?? 'keyboard';
+                const isPad =
+                  curMode === 'xbox' || curMode === 'dualsense' || curMode === 'switch';
+                const activePad = getActiveGamepadBindings(
+                  curMode,
+                  overlay.gamepadBindings,
+                  overlay.dualsenseBindings,
+                  overlay.switchBindings,
+                );
+                return (
+                  [
+                    [
+                      'keybind',
+                      isPad
+                        ? `패드 (${activePad.basic}/${activePad.skill}/${activePad.liberation}/${activePad.echo})`
+                        : `키 (${overlay.keyBindings.skill}/${overlay.keyBindings.liberation}/${overlay.keyBindings.echo}/${overlay.keyBindings.tuneBreak || 'F'})`,
+                    ],
+                    ['korean', '스킬·해방·에코'],
+                    ['both', '키+명칭 병기'],
+                  ] as const
+                ).map(([mode, lbl]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setActionDisplayMode(mode)}
+                    className={`px-2 py-0.5 rounded-md border cursor-pointer transition-colors ${
+                      overlay.actionDisplayMode === mode
+                        ? 'bg-amber-500/20 text-amber-200 border-amber-400/60 font-semibold'
+                        : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ));
+              })()}
+              {(overlay.inputMode ?? 'keyboard') === 'keyboard' && (
+                <button
+                  type="button"
+                  onClick={swapLiberationAndEchoKeys}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-400/45 cursor-pointer transition-colors"
+                  title="공명 해방(R)과 에코(Q) 키바인딩을 즉시 맞바꿉니다"
+                >
+                  <ArrowLeftRight className="w-3 h-3" />
+                  Q↔R 스왑
+                </button>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -1161,7 +1329,25 @@ export function PartyCyclePage({
                     : `체크 시작 (${overlay.hotkeys.toggleActionTracker || 'Alt+X'})`}
                 </button>
               )}
-              {overlay.actionTrackerEnabled && window.wuwaOverlay?.isElectron && isElevated === false && (
+              <button
+                type="button"
+                aria-pressed={Boolean(overlay.keyHistoryEnabled)}
+                onClick={() =>
+                  updateOverlay({ keyHistoryEnabled: !overlay.keyHistoryEnabled })
+                }
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+                  overlay.keyHistoryEnabled
+                    ? 'bg-sky-500/20 text-sky-100 border-sky-400/65 font-semibold'
+                    : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-sky-200 hover:border-sky-500/50'
+                }`}
+                title="키보드 테스트처럼 방금 누른 키·마우스·Xbox 패드 입력을 실시간으로 오버레이 하단에 기록합니다"
+              >
+                <span>키입력 트래킹</span>
+                <span>{overlay.keyHistoryEnabled ? 'ON' : 'OFF'}</span>
+              </button>
+              {(overlay.actionTrackerEnabled || overlay.keyHistoryEnabled) &&
+                window.wuwaOverlay?.isElectron &&
+                isElevated === false && (
                 <button
                   type="button"
                   onClick={() => window.wuwaOverlay?.relaunchAsAdmin?.()}
@@ -1266,29 +1452,10 @@ export function PartyCyclePage({
 
           {/* Simulated Game Backdrop */}
           <div className="rounded-xl p-4 border border-slate-700/70 bg-[radial-gradient(circle_at_25%_20%,rgba(56,189,248,0.16),transparent_45%),radial-gradient(circle_at_80%_75%,rgba(250,204,21,0.12),transparent_45%),linear-gradient(135deg,#0f172a,#1e293b)]">
-            <OverlayHud
+            <LivePartyHudPreview
               rotation={resolved}
-              settings={overlay}
-              activeStepIndex={activeStepIndex}
-              timerRunning={timerRunning}
-              stepElapsedSec={stepElapsedSec}
-              trackerActive={trackerActive}
-              trackerStepIndex={trackerStepIndex}
-              trackerActionIndex={trackerActionIndex}
-              trackerHitCount={trackerHitCount}
-              isPreview
-              onTogglePhase={toggleActivePhase}
-              onToggleActionTracker={handleToggleTrackerSynced}
-              onStepPrev={() => stepPrev(activeStepsCount)}
-              onStepNext={() => stepNext(activeStepsCount)}
-              onToggleTimer={toggleTimer}
-              onReset={resetPlayback}
-              onToggleLock={() => {
-                const nextLocked = !overlay.locked;
-                updateOverlay({ locked: nextLocked });
-                window.wuwaOverlay?.setOverlayLocked(nextLocked);
-              }}
-              onSelectStep={(idx) => setActiveStepIndex(idx)}
+              activeStepsCount={activeStepsCount}
+              onToggleTrackerSynced={handleToggleTrackerSynced}
             />
           </div>
         </div>

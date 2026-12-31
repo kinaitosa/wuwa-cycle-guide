@@ -5,6 +5,7 @@ import {
   stepTrackerManually,
   type KeyInputSignal,
 } from '../engine/actionTracker';
+import { appendKeyHistory } from '../engine/keyHistory';
 import {
   createDefaultSpec,
   normalizeEchoSetName,
@@ -17,7 +18,10 @@ import { isSustainRole } from '../engine/partyGroups';
 import type {
   ActionDisplayMode,
   CyclePhase,
+  GamepadKeyBindings,
   InGameKeyBindings,
+  InputDeviceMode,
+  KeyHistoryItem,
   OverlayDisplayToggles,
   OverlayHotkeys,
   OverlayLayout,
@@ -28,7 +32,13 @@ import type {
   ResolvedRotationStep,
   UserResonatorSpec,
 } from '../types/domain';
-import { DEFAULT_KEY_BINDINGS } from '../engine/actionFormatter';
+import {
+  DEFAULT_DUALSENSE_BINDINGS,
+  DEFAULT_KEY_BINDINGS,
+  DEFAULT_SWITCH_BINDINGS,
+  DEFAULT_XBOX_BINDINGS,
+  getActiveGamepadBindings,
+} from '../engine/actionFormatter';
 
 const STORAGE_KEY = 'wuwa-cycle-guide-state-v1';
 
@@ -57,8 +67,13 @@ export const DEFAULT_OVERLAY_SETTINGS: OverlaySettings = {
   activePhase: 'loop',
   progressMode: 'static',
   actionTrackerEnabled: false,
+  keyHistoryEnabled: false,
+  inputMode: 'keyboard',
   actionDisplayMode: 'keybind',
   keyBindings: { ...DEFAULT_KEY_BINDINGS },
+  gamepadBindings: { ...DEFAULT_XBOX_BINDINGS },
+  dualsenseBindings: { ...DEFAULT_DUALSENSE_BINDINGS },
+  switchBindings: { ...DEFAULT_SWITCH_BINDINGS },
   opacity: 0.88,
   hudOpacity: 1,
   scale: 1,
@@ -215,6 +230,7 @@ export interface AppState {
   trackerStepIndex: number;
   trackerActionIndex: number;
   trackerHitCount: number;
+  keyHistory: KeyHistoryItem[];
 
   // Actions
   setResonatorSpec: (name: string, patch: Partial<UserResonatorSpec>) => void;
@@ -233,15 +249,20 @@ export interface AppState {
 
   // Overlay & Playback Actions
   updateOverlay: (patch: Partial<OverlaySettings>) => void;
+  updateOverlayLocal: (patch: Partial<OverlaySettings>) => void;
   setOverlayLayout: (layout: OverlayLayout) => void;
   setPhaseDisplayMode: (mode: PhaseDisplayMode) => void;
   setActivePhase: (phase: CyclePhase) => void;
   toggleActivePhase: () => void;
   setProgressMode: (mode: ProgressMode) => void;
+  setInputMode: (mode: InputDeviceMode) => void;
   setActionDisplayMode: (mode: ActionDisplayMode) => void;
   setKeyBinding: (key: keyof InGameKeyBindings, value: string) => void;
   swapLiberationAndEchoKeys: () => void;
   resetKeyBindings: () => void;
+  setGamepadBinding: (key: keyof GamepadKeyBindings, value: string) => void;
+  resetGamepadBindings: () => void;
+  applyXboxDpadPreset: (preset: 'up-right-down' | 'left-up-right') => void;
   toggleDisplayOption: (key: keyof OverlayDisplayToggles) => void;
   setHotkey: (key: keyof OverlayHotkeys, value: string) => void;
 
@@ -261,6 +282,8 @@ export interface AppState {
     hasDistinctOpening: boolean,
   ) => void;
   stepTrackerManual: (delta: 1 | -1, orderedSteps: ResolvedRotationStep[]) => void;
+  recordKeyHistorySignal: (signal: KeyInputSignal) => void;
+  clearKeyHistory: () => void;
 
   // Sync / Backup
   hydrateSnapshot: (snapshot: Partial<PersistedSnapshot>) => void;
@@ -334,7 +357,26 @@ function buildHydratedState(): PersistedSnapshot {
       keyBindings: {
         ...DEFAULT_OVERLAY_SETTINGS.keyBindings,
         ...(saved?.overlay?.keyBindings ?? {}),
+        tuneBreak: saved?.overlay?.keyBindings?.tuneBreak || DEFAULT_KEY_BINDINGS.tuneBreak,
       },
+      gamepadBindings: {
+        ...DEFAULT_XBOX_BINDINGS,
+        ...(saved?.overlay?.gamepadBindings ?? {}),
+      },
+      dualsenseBindings: {
+        ...DEFAULT_DUALSENSE_BINDINGS,
+        ...(saved?.overlay?.dualsenseBindings ?? {}),
+      },
+      switchBindings: {
+        ...DEFAULT_SWITCH_BINDINGS,
+        ...(saved?.overlay?.switchBindings ?? {}),
+      },
+      inputMode:
+        saved?.overlay?.inputMode === 'xbox' ||
+        saved?.overlay?.inputMode === 'dualsense' ||
+        saved?.overlay?.inputMode === 'switch'
+          ? saved.overlay.inputMode
+          : 'keyboard',
       displayToggles: {
         ...DEFAULT_OVERLAY_SETTINGS.displayToggles,
         ...(saved?.overlay?.displayToggles ?? {}),
@@ -350,6 +392,34 @@ function buildHydratedState(): PersistedSnapshot {
   };
 }
 
+let pendingPersistSnap: PersistedSnapshot | null = null;
+let localStorageTimer: ReturnType<typeof setTimeout> | null = null;
+let ipcSyncTimer: ReturnType<typeof setTimeout> | null = null;
+
+function flushPendingPersist() {
+  if (!pendingPersistSnap) return;
+  const snap = pendingPersistSnap;
+  pendingPersistSnap = null;
+  if (localStorageTimer) {
+    clearTimeout(localStorageTimer);
+    localStorageTimer = null;
+  }
+  if (ipcSyncTimer) {
+    clearTimeout(ipcSyncTimer);
+    ipcSyncTimer = null;
+  }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
+  } catch {
+    // ignore storage quota errors
+  }
+  window.wuwaOverlay?.syncState(snap);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', flushPendingPersist);
+}
+
 function persistState(state: AppState) {
   const snap: PersistedSnapshot = {
     savedAt: Date.now(),
@@ -362,12 +432,30 @@ function persistState(state: AppState) {
     customPartyMembers: state.customPartyMembers,
     overlay: state.overlay,
   };
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
-  } catch {
-    // ignore storage quota errors
+  pendingPersistSnap = snap;
+
+  // 슬라이더·드래그 중 60FPS JSON 직렬화 및 동기 저장 병목 방지 (종료 시 beforeunload에서 즉시 플러시)
+  if (typeof window === 'undefined') {
+    return;
   }
-  window.wuwaOverlay?.syncState(snap);
+  if (ipcSyncTimer) clearTimeout(ipcSyncTimer);
+  ipcSyncTimer = setTimeout(() => {
+    ipcSyncTimer = null;
+    if (pendingPersistSnap) {
+      window.wuwaOverlay?.syncState(pendingPersistSnap);
+    }
+  }, 60);
+
+  if (localStorageTimer) clearTimeout(localStorageTimer);
+  localStorageTimer = setTimeout(() => {
+    localStorageTimer = null;
+    if (!pendingPersistSnap) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(pendingPersistSnap));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, 240);
 }
 
 const initial = buildHydratedState();
@@ -394,6 +482,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   trackerStepIndex: 0,
   trackerActionIndex: 0,
   trackerHitCount: 0,
+  keyHistory: [],
 
   setResonatorSpec: (name, patch) => {
     set((state) => {
@@ -605,6 +694,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     persistState(get());
   },
 
+  updateOverlayLocal: (patch) => {
+    set((state) => ({
+      overlay: { ...state.overlay, ...patch },
+    }));
+  },
+
   setOverlayLayout: (layout) => get().updateOverlay({ layout }),
   setPhaseDisplayMode: (phaseDisplayMode) => get().updateOverlay({ phaseDisplayMode }),
   setActivePhase: (activePhase) => {
@@ -626,6 +721,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       stepElapsedSec: 0,
     }));
     persistState(get());
+  },
+  setInputMode: (inputMode) => {
+    get().updateOverlay({ inputMode });
   },
   setActionDisplayMode: (actionDisplayMode) => {
     get().updateOverlay({ actionDisplayMode });
@@ -663,6 +761,111 @@ export const useAppStore = create<AppState>((set, get) => ({
         keyBindings: { ...DEFAULT_KEY_BINDINGS },
       },
     }));
+    persistState(get());
+  },
+  setGamepadBinding: (key, value) => {
+    set((state) => {
+      if (state.overlay.inputMode === 'dualsense') {
+        return {
+          overlay: {
+            ...state.overlay,
+            dualsenseBindings: {
+              ...DEFAULT_DUALSENSE_BINDINGS,
+              ...(state.overlay.dualsenseBindings ?? {}),
+              [key]: value.slice(0, 8),
+            },
+          },
+        };
+      }
+      if (state.overlay.inputMode === 'switch') {
+        return {
+          overlay: {
+            ...state.overlay,
+            switchBindings: {
+              ...DEFAULT_SWITCH_BINDINGS,
+              ...(state.overlay.switchBindings ?? {}),
+              [key]: value.slice(0, 8),
+            },
+          },
+        };
+      }
+      return {
+        overlay: {
+          ...state.overlay,
+          gamepadBindings: {
+            ...DEFAULT_XBOX_BINDINGS,
+            ...(state.overlay.gamepadBindings ?? {}),
+            [key]: value.slice(0, 8),
+          },
+        },
+      };
+    });
+    persistState(get());
+  },
+  resetGamepadBindings: () => {
+    set((state) =>
+      state.overlay.inputMode === 'dualsense'
+        ? {
+            overlay: {
+              ...state.overlay,
+              dualsenseBindings: { ...DEFAULT_DUALSENSE_BINDINGS },
+            },
+          }
+        : state.overlay.inputMode === 'switch'
+          ? {
+              overlay: {
+                ...state.overlay,
+                switchBindings: { ...DEFAULT_SWITCH_BINDINGS },
+              },
+            }
+          : {
+              overlay: {
+                ...state.overlay,
+                gamepadBindings: { ...DEFAULT_XBOX_BINDINGS },
+              },
+            },
+    );
+    persistState(get());
+  },
+  applyXboxDpadPreset: (preset) => {
+    const slots =
+      preset === 'left-up-right'
+        ? { slot1: '←', slot2: '↑', slot3: '→' }
+        : { slot1: '↑', slot2: '→', slot3: '↓' };
+    set((state) =>
+      state.overlay.inputMode === 'dualsense'
+        ? {
+            overlay: {
+              ...state.overlay,
+              dualsenseBindings: {
+                ...DEFAULT_DUALSENSE_BINDINGS,
+                ...(state.overlay.dualsenseBindings ?? {}),
+                ...slots,
+              },
+            },
+          }
+        : state.overlay.inputMode === 'switch'
+          ? {
+              overlay: {
+                ...state.overlay,
+                switchBindings: {
+                  ...DEFAULT_SWITCH_BINDINGS,
+                  ...(state.overlay.switchBindings ?? {}),
+                  ...slots,
+                },
+              },
+            }
+          : {
+              overlay: {
+                ...state.overlay,
+                gamepadBindings: {
+                  ...DEFAULT_XBOX_BINDINGS,
+                  ...(state.overlay.gamepadBindings ?? {}),
+                  ...slots,
+                },
+              },
+            },
+    );
     persistState(get());
   },
   toggleDisplayOption: (key) => {
@@ -729,6 +932,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       trackerStepIndex: 0,
       trackerActionIndex: 0,
       trackerHitCount: 0,
+      keyHistory: [],
     }),
 
   setTrackerActive: (active) =>
@@ -766,6 +970,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   applyTrackerKeySignal: (signal, orderedSteps, hasDistinctOpening) => {
     const state = get();
     if (!state.overlay.actionTrackerEnabled || !state.trackerActive) return;
+    const mode = state.overlay.inputMode ?? 'keyboard';
+    const activePad = getActiveGamepadBindings(
+      mode,
+      state.overlay.gamepadBindings,
+      state.overlay.dualsenseBindings,
+      state.overlay.switchBindings,
+    );
     const res = processTrackerKeyInput(
       {
         stepIndex: state.trackerStepIndex,
@@ -775,6 +986,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       signal,
       orderedSteps,
       state.overlay.keyBindings,
+      mode,
+      activePad,
     );
     if (!res.matched) return;
     if (res.completedCycle && hasDistinctOpening && state.overlay.activePhase === 'opening') {
@@ -812,6 +1025,31 @@ export const useAppStore = create<AppState>((set, get) => ({
       trackerHitCount: next.hitCount,
     });
   },
+
+  recordKeyHistorySignal: (signal) => {
+    const state = get();
+    if (!state.overlay.keyHistoryEnabled) return;
+    const mode = state.overlay.inputMode ?? 'keyboard';
+    const activePad = getActiveGamepadBindings(
+      mode,
+      state.overlay.gamepadBindings,
+      state.overlay.dualsenseBindings,
+      state.overlay.switchBindings,
+    );
+    const nextHistory = appendKeyHistory(
+      state.keyHistory,
+      signal,
+      state.overlay.keyBindings,
+      mode,
+      activePad,
+      Date.now(),
+      40,
+      state.overlay.actionDisplayMode,
+    );
+    set({ keyHistory: nextHistory });
+  },
+
+  clearKeyHistory: () => set({ keyHistory: [] }),
 
   hydrateSnapshot: (snapshot) => {
     set((state) => {
@@ -854,6 +1092,21 @@ export const useAppStore = create<AppState>((set, get) => ({
               keyBindings: {
                 ...state.overlay.keyBindings,
                 ...(snapshot.overlay.keyBindings ?? {}),
+              },
+              gamepadBindings: {
+                ...DEFAULT_XBOX_BINDINGS,
+                ...(state.overlay.gamepadBindings ?? {}),
+                ...(snapshot.overlay.gamepadBindings ?? {}),
+              },
+              dualsenseBindings: {
+                ...DEFAULT_DUALSENSE_BINDINGS,
+                ...(state.overlay.dualsenseBindings ?? {}),
+                ...(snapshot.overlay.dualsenseBindings ?? {}),
+              },
+              switchBindings: {
+                ...DEFAULT_SWITCH_BINDINGS,
+                ...(state.overlay.switchBindings ?? {}),
+                ...(snapshot.overlay.switchBindings ?? {}),
               },
               displayToggles: {
                 ...state.overlay.displayToggles,

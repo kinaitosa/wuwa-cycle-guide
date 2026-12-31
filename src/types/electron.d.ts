@@ -100,6 +100,7 @@ export interface WuWaOverlayAPI {
   onUpdateProgress: (cb: (progress: UpdateProgressEvent) => void) => () => void;
   updateHotkeys: (overlay: OverlaySettings) => Promise<{ ok: boolean; failed: string[] }>;
   setKeyTrackerActive: (active: boolean, watchedKeys?: string[]) => Promise<boolean>;
+  setKeyHistoryEnabled: (enabled: boolean, watchedKeys?: string[]) => Promise<boolean>;
   onStateSync: (cb: (snapshot: PersistedSnapshot) => void) => () => void;
   onOverlayCommand: (cb: (cmd: OverlayCommand) => void) => () => void;
   saveProfileDialog: (jsonText: string) => Promise<{ saved: boolean; filePath: string | null }>;
@@ -123,6 +124,7 @@ export interface WuWaOverlayAPI {
 }
 
 declare global {
+  const __APP_VERSION__: string;
   interface Window {
     wuwaOverlay?: WuWaOverlayAPI;
   }

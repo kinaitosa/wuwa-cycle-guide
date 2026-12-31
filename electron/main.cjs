@@ -39,7 +39,9 @@ let currentOverlaySettings = {
 };
 let keyTrackerProc = null;
 let keyTrackerWatchedSig = '';
+let keyTrackerCsFilePath = null;
 let currentTrackerActive = false;
+let currentKeyHistoryEnabled = false;
 let cachedIsElevated = null;
 
 function isRunningElevated() {
@@ -107,6 +109,33 @@ function savePersistedUserState(snapshot, savedAt = Date.now()) {
   } catch {
     return false;
   }
+}
+
+let pendingUserStateSaveTimer = null;
+let pendingUserStatePayload = null;
+
+function flushPendingUserStateSave() {
+  if (pendingUserStateSaveTimer) {
+    clearTimeout(pendingUserStateSaveTimer);
+    pendingUserStateSaveTimer = null;
+  }
+  if (pendingUserStatePayload) {
+    const { snapshot, savedAt } = pendingUserStatePayload;
+    pendingUserStatePayload = null;
+    savePersistedUserState(snapshot, savedAt);
+  }
+}
+
+function scheduleSavePersistedUserState(snapshot, savedAt = Date.now()) {
+  if (!snapshot || typeof snapshot !== 'object') return;
+  pendingUserStatePayload = { snapshot, savedAt };
+  if (pendingUserStateSaveTimer) {
+    clearTimeout(pendingUserStateSaveTimer);
+  }
+  pendingUserStateSaveTimer = setTimeout(() => {
+    pendingUserStateSaveTimer = null;
+    flushPendingUserStateSave();
+  }, 400);
 }
 
 function parseSemverCjs(raw) {
@@ -325,7 +354,14 @@ function saveBounds(bounds) {
 }
 
 function broadcastCommand(cmd) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
+  const skipMinimizedMain =
+    cmd &&
+    cmd.type === 'tracker-key' &&
+    !currentKeyHistoryEnabled &&
+    mainWindow &&
+    !mainWindow.isDestroyed() &&
+    mainWindow.isMinimized();
+  if (mainWindow && !mainWindow.isDestroyed() && !skipMinimizedMain) {
     mainWindow.webContents.send('wuwa:overlay-command', cmd);
   }
   if (overlayWindow && !overlayWindow.isDestroyed()) {
@@ -529,12 +565,8 @@ function registerGlobalHotkeys() {
     if (isOverlayCurrentlyVisible()) {
       const next = !currentTrackerActive;
       currentTrackerActive = next;
-      if (next) {
-        const kb = currentOverlaySettings.keyBindings || {};
-        startKeyTrackerWorker(['1', '2', '3', kb.skill || 'E', kb.liberation || 'R', kb.echo || 'Q', kb.tuneBreak || 'F']);
-      } else {
-        stopKeyTrackerWorker();
-      }
+      const kb = currentOverlaySettings.keyBindings || {};
+      syncKeyWorkerState(['1', '2', '3', kb.skill || 'E', kb.liberation || 'R', kb.echo || 'Q', kb.tuneBreak || 'F']);
       broadcastCommand({ type: 'tracker-state-changed', active: next });
     }
   });
@@ -760,7 +792,7 @@ ipcMain.on('wuwa:end-overlay-resize', () => {
 ipcMain.on('wuwa:sync-state', (event, snapshot) => {
   latestSnapshot = snapshot;
   if (snapshot && typeof snapshot === 'object') {
-    savePersistedUserState(
+    scheduleSavePersistedUserState(
       snapshot,
       typeof snapshot.savedAt === 'number' ? snapshot.savedAt : Date.now(),
     );
@@ -1203,14 +1235,41 @@ function stopKeyTrackerWorker() {
     }
     keyTrackerProc = null;
   }
+  if (keyTrackerCsFilePath) {
+    const oldPath = keyTrackerCsFilePath;
+    keyTrackerCsFilePath = null;
+    fs.promises.unlink(oldPath).catch(() => {});
+  }
 }
+
+const EXTRA_VK_MAP = {
+  TAB: 0x09,
+  MMB: 0x04,
+  MB3: 0x04,
+  MB4: 0x05,
+  X1: 0x05,
+  MB5: 0x06,
+  X2: 0x06,
+  F1: 0x70,
+  F2: 0x71,
+  F3: 0x72,
+  F4: 0x73,
+  F5: 0x74,
+  F6: 0x75,
+  F7: 0x76,
+  F8: 0x77,
+  F9: 0x78,
+  F10: 0x79,
+  F11: 0x7a,
+  F12: 0x7b,
+};
 
 function startKeyTrackerWorker(watchedKeys) {
   const safeKeys = Array.from(
     new Set(
       (Array.isArray(watchedKeys) ? watchedKeys : ['1', '2', '3', 'E', 'R', 'Q', 'F'])
         .map((k) => String(k || '').trim().toUpperCase())
-        .filter((k) => /^[A-Z0-9]$/.test(k)),
+        .filter((k) => /^[A-Z0-9]$/.test(k) || Object.prototype.hasOwnProperty.call(EXTRA_VK_MAP, k)),
     ),
   );
   for (const base of ['1', '2', '3']) {
@@ -1223,34 +1282,432 @@ function startKeyTrackerWorker(watchedKeys) {
   stopKeyTrackerWorker();
   keyTrackerWatchedSig = sig;
 
-  // Windows 읽기 전용 GetAsyncKeyState 경량 폴링 (후킹·메모리 읽기·입력 가로채기 없음)
+  // Windows 읽기 전용 GetAsyncKeyState + XInput(Xbox 패드) 경량 폴링 (후킹·메모리 읽기·입력 가로채기 없음)
   const keyMapEntries = [
     `new object[]{"LMB", 0x01}`,
     `new object[]{"RMB", 0x02}`,
     `new object[]{"SHIFT", 0x10}`,
     `new object[]{"SPACE", 0x20}`,
-    ...safeKeys.map((k) => `new object[]{"${k}", ${k.charCodeAt(0)}}`),
+    ...safeKeys.map((k) => {
+      const vk = Object.prototype.hasOwnProperty.call(EXTRA_VK_MAP, k)
+        ? EXTRA_VK_MAP[k]
+        : k.charCodeAt(0);
+      return `new object[]{"${k}", ${vk}}`;
+    }),
   ].join(', ');
 
   const csSource = `
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 public static class WuWaKeyPoller {
   [DllImport("user32.dll")]
   private static extern short GetAsyncKeyState(int vKey);
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct XINPUT_GAMEPAD {
+    public ushort wButtons;
+    public byte bLeftTrigger;
+    public byte bRightTrigger;
+    public short sThumbLX;
+    public short sThumbLY;
+    public short sThumbRX;
+    public short sThumbRY;
+  }
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct XINPUT_STATE {
+    public uint dwPacketNumber;
+    public XINPUT_GAMEPAD Gamepad;
+  }
+
+  [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")]
+  private static extern uint XInputGetState14(uint dwUserIndex, out XINPUT_STATE pState);
+
+  [DllImport("xinput9_1_0.dll", EntryPoint = "XInputGetState")]
+  private static extern uint XInputGetState91(uint dwUserIndex, out XINPUT_STATE pState);
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct JOYINFOEX {
+    public uint dwSize;
+    public uint dwFlags;
+    public uint dwXpos;
+    public uint dwYpos;
+    public uint dwZpos;
+    public uint dwRpos;
+    public uint dwUpos;
+    public uint dwVpos;
+    public uint dwButtons;
+    public uint dwButtonNumber;
+    public uint dwPOV;
+    public uint dwReserved1;
+    public uint dwReserved2;
+  }
+
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+  private struct JOYCAPSW {
+    public ushort wMid;
+    public ushort wPid;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+    public string szPname;
+    public uint wXmin;
+    public uint wXmax;
+    public uint wYmin;
+    public uint wYmax;
+    public uint wZmin;
+    public uint wZmax;
+    public uint wNumButtons;
+    public uint wPeriodMin;
+    public uint wPeriodMax;
+    public uint wRmin;
+    public uint wRmax;
+    public uint wUmin;
+    public uint wUmax;
+    public uint wVmin;
+    public uint wVmax;
+    public uint wCaps;
+    public uint wMaxAxes;
+    public uint wNumAxes;
+    public uint wMaxButtons;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+    public string szRegKey;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+    public string szOEMVxD;
+  }
+
+  [DllImport("winmm.dll")]
+  private static extern uint joyGetPosEx(uint uJoyID, ref JOYINFOEX pji);
+
+  [DllImport("winmm.dll", CharSet = CharSet.Unicode)]
+  private static extern uint joyGetDevCapsW(UIntPtr uJoyID, out JOYCAPSW pjc, uint cbjc);
+
+  // Windows Raw Input (읽기 전용 수동 수신: Nintendo Switch Pro Controller 0x30/0x3F 정확한 파싱, 0x81/타이머 오인식 방지)
+  private delegate IntPtr WndProcDelegate(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+  private struct WNDCLASSEXW {
+    public uint cbSize;
+    public uint style;
+    public IntPtr lpfnWndProc;
+    public int cbClsExtra;
+    public int cbWndExtra;
+    public IntPtr hInstance;
+    public IntPtr hIcon;
+    public IntPtr hCursor;
+    public IntPtr hbrBackground;
+    public string lpszMenuName;
+    public string lpszClassName;
+    public IntPtr hIconSm;
+  }
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct POINT {
+    public int X;
+    public int Y;
+  }
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct MSG {
+    public IntPtr hwnd;
+    public uint message;
+    public IntPtr wParam;
+    public IntPtr lParam;
+    public uint time;
+    public POINT pt;
+  }
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct RAWINPUTDEVICE {
+    public ushort usUsagePage;
+    public ushort usUsage;
+    public uint dwFlags;
+    public IntPtr hwndTarget;
+  }
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct RAWINPUTHEADER {
+    public uint dwType;
+    public uint dwSize;
+    public IntPtr hDevice;
+    public IntPtr wParam;
+  }
+
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+  private static extern IntPtr GetModuleHandleW(string lpModuleName);
+
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  private static extern ushort RegisterClassExW(ref WNDCLASSEXW lpwcx);
+
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  private static extern IntPtr CreateWindowExW(
+    uint dwExStyle, string lpClassName, string lpWindowName, uint dwStyle,
+    int x, int y, int nWidth, int nHeight,
+    IntPtr hWndParent, IntPtr hMenu, IntPtr hInstance, IntPtr lpParam);
+
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  private static extern IntPtr DefWindowProcW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  private static extern int GetMessageW(out MSG lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax);
+
+  [DllImport("user32.dll")]
+  private static extern bool TranslateMessage(ref MSG lpMsg);
+
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  private static extern IntPtr DispatchMessageW(ref MSG lpMsg);
+
+  [DllImport("user32.dll")]
+  private static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] pRawInputDevices, uint uiNumDevices, uint cbSize);
+
+  [DllImport("user32.dll")]
+  private static extern uint GetRawInputData(IntPtr hRawInput, uint uiCommand, byte[] pData, ref uint pcbSize, uint cbSizeHeader);
+
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  private static extern uint GetRawInputDeviceInfoW(IntPtr hDevice, uint uiCommand, byte[] pData, ref uint pcbSize);
+
+  private static readonly WndProcDelegate switchWndProc = SwitchRawWndProc;
+  private static readonly Dictionary<IntPtr, bool> nintendoDeviceCache = new Dictionary<IntPtr, bool>();
+  private static volatile int switchRawState = 0; // bit 0..15: XInput 호환 버튼 마스크, bit 16: ZL(LT), bit 17: ZR(RT)
+  public static volatile int RawInputReady = 0;   // 0=초기화전, 1=등록성공, -1=실패
+  private static byte[] rawInputBuf = new byte[256];
+
+  private static int ParseSwitchReport(byte[] buf, int off, uint sizeHid) {
+    if (buf == null || sizeHid < 4 || off < 0 || off + (int)sizeHid > buf.Length) return -1;
+    byte reportId = buf[off];
+    if ((reportId == 0x30 || reportId == 0x31 || reportId == 0x21) && sizeHid >= 6) {
+      // Nintendo Switch 표준 풀 리포트 (byte 1 타이머 무시, byte 3·5 버튼만 정확 파싱)
+      byte b3 = buf[off + 3];
+      byte b5 = buf[off + 5];
+      int s = 0;
+      if ((b3 & 0x01) != 0) s |= 0x4000;  // Y(West)  -> GP_X
+      if ((b3 & 0x02) != 0) s |= 0x8000;  // X(North) -> GP_Y
+      if ((b3 & 0x04) != 0) s |= 0x1000;  // B(South) -> GP_A
+      if ((b3 & 0x08) != 0) s |= 0x2000;  // A(East)  -> GP_B
+      if ((b3 & 0x40) != 0) s |= 0x0200;  // R        -> GP_RB
+      if ((b3 & 0x80) != 0) s |= 0x20000; // ZR       -> GP_RT
+      if ((b5 & 0x01) != 0) s |= 0x0002;  // DOWN
+      if ((b5 & 0x02) != 0) s |= 0x0001;  // UP
+      if ((b5 & 0x04) != 0) s |= 0x0008;  // RIGHT
+      if ((b5 & 0x08) != 0) s |= 0x0004;  // LEFT
+      if ((b5 & 0x40) != 0) s |= 0x0100;  // L        -> LB
+      if ((b5 & 0x80) != 0) s |= 0x10000; // ZL       -> GP_LT
+      return s;
+    }
+    if (reportId == 0x3F && sizeHid >= 4) {
+      // Nintendo Switch 블루투스 심플 HID 리포트
+      byte b1 = buf[off + 1];
+      byte hat = (byte)(buf[off + 3] & 0x0F);
+      int s = 0;
+      if ((b1 & 0x01) != 0) s |= 0x1000;  // B(South) -> GP_A
+      if ((b1 & 0x02) != 0) s |= 0x2000;  // A(East)  -> GP_B
+      if ((b1 & 0x04) != 0) s |= 0x4000;  // Y(West)  -> GP_X
+      if ((b1 & 0x08) != 0) s |= 0x8000;  // X(North) -> GP_Y
+      if ((b1 & 0x10) != 0) s |= 0x0100;  // L        -> LB
+      if ((b1 & 0x20) != 0) s |= 0x0200;  // R        -> GP_RB
+      if ((b1 & 0x40) != 0) s |= 0x10000; // ZL       -> GP_LT
+      if ((b1 & 0x80) != 0) s |= 0x20000; // ZR       -> GP_RT
+      if (hat == 0 || hat == 1 || hat == 7) s |= 0x0001; // UP
+      if (hat == 1 || hat == 2 || hat == 3) s |= 0x0008; // RIGHT
+      if (hat == 3 || hat == 4 || hat == 5) s |= 0x0002; // DOWN
+      if (hat == 5 || hat == 6 || hat == 7) s |= 0x0004; // LEFT
+      return s;
+    }
+    // 0x81 등 미초기화 USB 핸드셰이크/상태 패킷은 완전 무시 (-1 반환)
+    return -1;
+  }
+
+  private static bool IsNintendoHidDevice(IntPtr hDevice) {
+    if (hDevice == IntPtr.Zero) return false;
+    bool cached;
+    if (nintendoDeviceCache.TryGetValue(hDevice, out cached)) return cached;
+    bool isNintendo = false;
+    try {
+      uint size = 0;
+      GetRawInputDeviceInfoW(hDevice, 0x2000000b, null, ref size); // RIDI_DEVICEINFO
+      if (size >= 24 && size <= 1024) {
+        byte[] info = new byte[size];
+        byte[] cbBytes = BitConverter.GetBytes(size);
+        Buffer.BlockCopy(cbBytes, 0, info, 0, 4);
+        uint res = GetRawInputDeviceInfoW(hDevice, 0x2000000b, info, ref size);
+        if (res != 0xFFFFFFFF && res >= 16) {
+          uint dwType = BitConverter.ToUInt32(info, 4);
+          uint vendorId = BitConverter.ToUInt32(info, 8);
+          if (dwType == 2 && vendorId == 0x057E) {
+            isNintendo = true;
+          }
+        }
+      }
+    } catch {
+      isNintendo = false;
+    }
+    nintendoDeviceCache[hDevice] = isNintendo;
+    return isNintendo;
+  }
+
+  private static IntPtr SwitchRawWndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam) {
+    if (msg == 0x00FE) { // WM_INPUT_DEVICE_CHANGE
+      long change = wParam.ToInt64();
+      if (change == 2) { // GIDC_REMOVAL
+        bool wasNintendo;
+        if (nintendoDeviceCache.TryGetValue(lParam, out wasNintendo) && wasNintendo) {
+          switchRawState = 0;
+        }
+        nintendoDeviceCache.Remove(lParam);
+      } else {
+        nintendoDeviceCache.Remove(lParam);
+      }
+      return IntPtr.Zero;
+    }
+    if (msg == 0x00FF) { // WM_INPUT
+      try {
+        uint hdrSize = (uint)Marshal.SizeOf(typeof(RAWINPUTHEADER));
+        uint dataSize = 0;
+        if (GetRawInputData(lParam, 0x10000003, null, ref dataSize, hdrSize) == 0 && dataSize >= hdrSize + 12 && dataSize <= 4096) {
+          if (rawInputBuf.Length < dataSize) {
+            rawInputBuf = new byte[dataSize];
+          }
+          if (GetRawInputData(lParam, 0x10000003, rawInputBuf, ref dataSize, hdrSize) == dataSize) {
+            uint dwType = BitConverter.ToUInt32(rawInputBuf, 0);
+            if (dwType == 2) { // RIM_TYPEHID
+              IntPtr hDevice = (IntPtr.Size == 8)
+                ? new IntPtr(BitConverter.ToInt64(rawInputBuf, 8))
+                : new IntPtr(BitConverter.ToInt32(rawInputBuf, 8));
+              if (IsNintendoHidDevice(hDevice)) {
+                int hidOff = (int)hdrSize;
+                uint sizeHid = BitConverter.ToUInt32(rawInputBuf, hidOff);
+                uint count = BitConverter.ToUInt32(rawInputBuf, hidOff + 4);
+                int baseOff = hidOff + 8;
+                if (sizeHid >= 4 && count >= 1 && baseOff + (int)(sizeHid * count) <= (int)dataSize) {
+                  for (uint c = 0; c < count; c++) {
+                    int parsed = ParseSwitchReport(rawInputBuf, baseOff + (int)(c * sizeHid), sizeHid);
+                    if (parsed >= 0) {
+                      switchRawState = parsed;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      } catch {
+        // ignore malformed raw input packet
+      }
+      return IntPtr.Zero;
+    }
+    return DefWindowProcW(hWnd, msg, wParam, lParam);
+  }
+
+  private static void StartSwitchRawInputThread() {
+    var t = new Thread(() => {
+      try {
+        IntPtr hInst = GetModuleHandleW(null);
+        string clsName = "WuWaSwitchRawSink_" + Process.GetCurrentProcess().Id + "_" + Guid.NewGuid().ToString("N");
+        var wc = new WNDCLASSEXW();
+        wc.cbSize = (uint)Marshal.SizeOf(typeof(WNDCLASSEXW));
+        wc.lpfnWndProc = Marshal.GetFunctionPointerForDelegate(switchWndProc);
+        wc.hInstance = hInst;
+        wc.lpszClassName = clsName;
+        if (RegisterClassExW(ref wc) == 0) {
+          RawInputReady = -1;
+          return;
+        }
+
+        IntPtr hwnd = CreateWindowExW(
+          0, clsName, "", 0, 0, 0, 0, 0,
+          new IntPtr(-3), // HWND_MESSAGE
+          IntPtr.Zero, hInst, IntPtr.Zero);
+        if (hwnd == IntPtr.Zero) {
+          RawInputReady = -1;
+          return;
+        }
+
+        var rids = new RAWINPUTDEVICE[] {
+          new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x05, dwFlags = 0x00002100, hwndTarget = hwnd },
+          new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x04, dwFlags = 0x00002100, hwndTarget = hwnd },
+        };
+        if (!RegisterRawInputDevices(rids, (uint)rids.Length, (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE)))) {
+          RawInputReady = -1;
+          return;
+        }
+        RawInputReady = 1;
+
+        MSG msg;
+        while (GetMessageW(out msg, IntPtr.Zero, 0, 0) > 0) {
+          TranslateMessage(ref msg);
+          DispatchMessageW(ref msg);
+        }
+      } catch {
+        RawInputReady = -1;
+      }
+    });
+    t.IsBackground = true;
+    t.Start();
+  }
+
+  private static int xinputApiMode = 0; // 0=probe, 1=xinput1_4, 2=xinput9_1_0, -1=none
+
+  private static bool TryGetXInputState(uint userIndex, out XINPUT_STATE state) {
+    state = new XINPUT_STATE();
+    if (xinputApiMode == -1) return false;
+    if (xinputApiMode == 0 || xinputApiMode == 1) {
+      try {
+        uint res = XInputGetState14(userIndex, out state);
+        xinputApiMode = 1;
+        return res == 0;
+      } catch {
+        xinputApiMode = 2;
+      }
+    }
+    if (xinputApiMode == 2) {
+      try {
+        uint res = XInputGetState91(userIndex, out state);
+        return res == 0;
+      } catch {
+        xinputApiMode = -1;
+        return false;
+      }
+    }
+    return false;
+  }
+
   public static void Run() {
+    StartSwitchRawInputThread();
     var keys = new object[][] { ${keyMapEntries} };
     bool[] wasDown = new bool[keys.Length];
     bool[] holdSent = new bool[keys.Length];
     long[] downAt = new long[keys.Length];
     long[] lastPressAt = new long[keys.Length];
+
+    string[] gpNames = new string[] { "A", "B", "X", "Y", "RB", "RT", "LT", "UP", "RIGHT", "DOWN", "LEFT" };
+    bool[] gpRaw = new bool[gpNames.Length];
+    bool[] gpSuppressed = new bool[gpNames.Length];
+    bool[] gpSingleWasDown = new bool[gpNames.Length];
+    bool[] gpSingleHoldSent = new bool[gpNames.Length];
+    long[] gpSingleDownAt = new long[gpNames.Length];
+    long[] gpSingleLastPressAt = new long[gpNames.Length];
+    bool[] gpComboWasDown = new bool[gpNames.Length];
+    bool[] gpComboHoldSent = new bool[gpNames.Length];
+    long[] gpComboDownAt = new long[gpNames.Length];
+    long[] gpComboLastPressAt = new long[gpNames.Length];
+    bool lbWasDown = false;
+    bool lbUsedAsModifier = false;
+    long lbLastPressAt = 0;
+
+    bool[] xinputConnected = new bool[4];
+    long lastXinputScanAt = -5000;
+    bool[] sonyHidConnected = new bool[4]; // Sony(0x054C) 전용 winmm.dll HID
+    long lastHidScanAt = -5000;
+    uint joyInfoSize = (uint)Marshal.SizeOf(typeof(JOYINFOEX));
+    uint joyCapsSize = (uint)Marshal.SizeOf(typeof(JOYCAPSW));
+
     var sw = Stopwatch.StartNew();
     for (int i = 0; i < keys.Length; i++) {
       int vk = (int)keys[i][1];
       wasDown[i] = (GetAsyncKeyState(vk) & 0x8000) != 0;
     }
+
     while (true) {
       long now = sw.ElapsedMilliseconds;
       for (int i = 0; i < keys.Length; i++) {
@@ -1274,21 +1731,179 @@ public static class WuWaKeyPoller {
         }
         wasDown[i] = isDown;
       }
+
+      // XInput 패드 폴링 (Xbox 네이티브 + Steam Input/BetterJoy/DS4Windows 가상 XInput 통합)
+      ushort combinedButtons = 0;
+      byte maxLT = 0;
+      byte maxRT = 0;
+      bool anyXinputConnected = false;
+      bool probeDisconnectedXinput = (now - lastXinputScanAt >= 2000);
+      if (probeDisconnectedXinput) {
+        lastXinputScanAt = now;
+      }
+      for (uint u = 0; u < 4; u++) {
+        if (!xinputConnected[u] && !probeDisconnectedXinput) continue;
+        XINPUT_STATE st;
+        if (TryGetXInputState(u, out st)) {
+          xinputConnected[u] = true;
+          anyXinputConnected = true;
+          combinedButtons |= st.Gamepad.wButtons;
+          if (st.Gamepad.bLeftTrigger > maxLT) maxLT = st.Gamepad.bLeftTrigger;
+          if (st.Gamepad.bRightTrigger > maxRT) maxRT = st.Gamepad.bRightTrigger;
+        } else {
+          xinputConnected[u] = false;
+        }
+      }
+
+      // XInput이 연결되지 않은 경우에만 네이티브 HID(Nintendo Raw Input / Sony winmm.dll) 병합 (Steam Input/BetterJoy 이중 입력 및 충돌 차단)
+      if (!anyXinputConnected) {
+        int swState = switchRawState;
+        if (swState != 0) {
+          combinedButtons |= (ushort)(swState & 0xFFFF);
+          if ((swState & 0x10000) != 0) maxLT = 255;
+          if ((swState & 0x20000) != 0) maxRT = 255;
+        }
+
+        if (now - lastHidScanAt >= 2000) {
+          lastHidScanAt = now;
+          for (uint j = 0; j < 4; j++) {
+            try {
+              JOYCAPSW caps;
+              sonyHidConnected[j] = (joyGetDevCapsW((UIntPtr)j, out caps, joyCapsSize) == 0 && caps.wMid == 0x054C);
+            } catch {
+              sonyHidConnected[j] = false;
+            }
+          }
+        }
+        for (uint j = 0; j < 4; j++) {
+          if (!sonyHidConnected[j]) continue;
+          try {
+            JOYINFOEX jx = new JOYINFOEX();
+            jx.dwSize = joyInfoSize;
+            jx.dwFlags = 0x000000C0; // JOY_RETURNBUTTONS | JOY_RETURNPOV
+            if (joyGetPosEx(j, ref jx) == 0) {
+              uint jb = jx.dwButtons;
+              // Sony DualSense / DualShock 4
+              if ((jb & 0x0001) != 0) combinedButtons |= 0x4000; // □ -> GP_X
+              if ((jb & 0x0002) != 0) combinedButtons |= 0x1000; // × -> GP_A
+              if ((jb & 0x0004) != 0) combinedButtons |= 0x2000; // ○ -> GP_B
+              if ((jb & 0x0008) != 0) combinedButtons |= 0x8000; // △ -> GP_Y
+              if ((jb & 0x0010) != 0) combinedButtons |= 0x0100; // L1 -> LB
+              if ((jb & 0x0020) != 0) combinedButtons |= 0x0200; // R1 -> GP_RB
+              if ((jb & 0x0040) != 0) maxLT = 255;               // L2 -> GP_LT
+              if ((jb & 0x0080) != 0) maxRT = 255;               // R2 -> GP_RT
+              uint pov = jx.dwPOV;
+              if (pov <= 35999) {
+                if (pov <= 4500 || pov >= 31500) combinedButtons |= 0x0001; // UP
+                if (pov >= 4500 && pov <= 13500) combinedButtons |= 0x0008; // RIGHT
+                if (pov >= 13500 && pov <= 22500) combinedButtons |= 0x0002; // DOWN
+                if (pov >= 22500 && pov <= 31500) combinedButtons |= 0x0004; // LEFT
+              }
+            }
+          } catch {
+            sonyHidConnected[j] = false;
+          }
+        }
+      }
+
+      bool lbDown = (combinedButtons & 0x0100) != 0;
+      if (lbDown && !lbWasDown) {
+        lbUsedAsModifier = false;
+      }
+
+      gpRaw[0] = (combinedButtons & 0x1000) != 0; // A
+      gpRaw[1] = (combinedButtons & 0x2000) != 0; // B
+      gpRaw[2] = (combinedButtons & 0x4000) != 0; // X
+      gpRaw[3] = (combinedButtons & 0x8000) != 0; // Y
+      gpRaw[4] = (combinedButtons & 0x0200) != 0; // RB
+      gpRaw[5] = maxRT >= 90;                     // RT
+      gpRaw[6] = maxLT >= 90;                     // LT
+      gpRaw[7] = (combinedButtons & 0x0001) != 0; // UP
+      gpRaw[8] = (combinedButtons & 0x0008) != 0; // RIGHT
+      gpRaw[9] = (combinedButtons & 0x0002) != 0; // DOWN
+      gpRaw[10] = (combinedButtons & 0x0004) != 0;// LEFT
+
+      for (int b = 0; b < gpNames.Length; b++) {
+        bool raw = gpRaw[b];
+        if (!raw) {
+          gpSuppressed[b] = false;
+        }
+
+        // LB + 버튼 조합키 (예: LB+X 에코)
+        bool comboDown = raw && lbDown;
+        if (comboDown && !gpComboWasDown[b]) {
+          gpSuppressed[b] = true;
+          lbUsedAsModifier = true;
+          if (now - gpComboLastPressAt[b] >= 55) {
+            Console.WriteLine("PRESS:GP_LB+" + gpNames[b]);
+            Console.Out.Flush();
+            gpComboLastPressAt[b] = now;
+          }
+          gpComboDownAt[b] = now;
+          gpComboHoldSent[b] = false;
+        } else if (comboDown && gpComboWasDown[b] && !gpComboHoldSent[b]) {
+          if (now - gpComboDownAt[b] >= 280) {
+            Console.WriteLine("HOLD:GP_LB+" + gpNames[b]);
+            Console.Out.Flush();
+            gpComboHoldSent[b] = true;
+          }
+        }
+        gpComboWasDown[b] = comboDown;
+
+        // 단일 패드 버튼 (LB 조합 직후 LB를 먼저 떼더라도 버튼 해제 전까지 오입력 차단)
+        bool singleDown = raw && !lbDown && !gpSuppressed[b];
+        if (singleDown && !gpSingleWasDown[b]) {
+          if (now - gpSingleLastPressAt[b] >= 55) {
+            Console.WriteLine("PRESS:GP_" + gpNames[b]);
+            Console.Out.Flush();
+            gpSingleLastPressAt[b] = now;
+          }
+          gpSingleDownAt[b] = now;
+          gpSingleHoldSent[b] = false;
+        } else if (singleDown && gpSingleWasDown[b] && !gpSingleHoldSent[b]) {
+          if (now - gpSingleDownAt[b] >= 280) {
+            Console.WriteLine("HOLD:GP_" + gpNames[b]);
+            Console.Out.Flush();
+            gpSingleHoldSent[b] = true;
+          }
+        }
+        gpSingleWasDown[b] = singleDown;
+      }
+
+      if (!lbDown && lbWasDown && !lbUsedAsModifier) {
+        if (now - lbLastPressAt >= 55) {
+          Console.WriteLine("PRESS:GP_LB");
+          Console.Out.Flush();
+          lbLastPressAt = now;
+        }
+      }
+      lbWasDown = lbDown;
+
       Thread.Sleep(22);
     }
   }
 }
 `;
 
-  const psCmd = `$code = @'\n${csSource}\n'@\nAdd-Type -TypeDefinition $code -Language CSharp\n[WuWaKeyPoller]::Run()`;
+  const csFilePath = path.join(
+    os.tmpdir(),
+    `wuwa-key-poller-${process.pid}-${Date.now()}.cs`,
+  );
+  const psCmd =
+    '$code = [System.IO.File]::ReadAllText($env:WUWA_POLLER_CS_PATH, [System.Text.Encoding]::UTF8)\n' +
+    'Add-Type -TypeDefinition $code -Language CSharp\n' +
+    '[WuWaKeyPoller]::Run()';
   const encodedPs = Buffer.from(psCmd, 'utf16le').toString('base64');
   try {
+    fs.writeFileSync(csFilePath, csSource, 'utf-8');
+    keyTrackerCsFilePath = csFilePath;
     const proc = spawn(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', encodedPs],
       {
         stdio: ['ignore', 'pipe', 'ignore'],
         windowsHide: true,
+        env: { ...process.env, WUWA_POLLER_CS_PATH: csFilePath },
       },
     );
     keyTrackerProc = proc;
@@ -1320,6 +1935,14 @@ public static class WuWaKeyPoller {
   }
 }
 
+function syncKeyWorkerState(watchedKeys) {
+  if (currentTrackerActive || currentKeyHistoryEnabled) {
+    return startKeyTrackerWorker(watchedKeys);
+  }
+  stopKeyTrackerWorker();
+  return true;
+}
+
 ipcMain.handle('wuwa:set-key-tracker-active', (_event, active, watchedKeys) => {
   const nextActive = Boolean(active);
   const changed = currentTrackerActive !== nextActive;
@@ -1327,11 +1950,12 @@ ipcMain.handle('wuwa:set-key-tracker-active', (_event, active, watchedKeys) => {
   if (changed) {
     broadcastCommand({ type: 'tracker-state-changed', active: currentTrackerActive });
   }
-  if (currentTrackerActive) {
-    return startKeyTrackerWorker(watchedKeys);
-  }
-  stopKeyTrackerWorker();
-  return true;
+  return syncKeyWorkerState(watchedKeys);
+});
+
+ipcMain.handle('wuwa:set-key-history-enabled', (_event, enabled, watchedKeys) => {
+  currentKeyHistoryEnabled = Boolean(enabled);
+  return syncKeyWorkerState(watchedKeys);
 });
 
 ipcMain.handle('wuwa:update-hotkeys', (_event, overlaySettings) => {
@@ -1527,6 +2151,7 @@ if (!gotTheLock) {
 }
 
 app.on('will-quit', () => {
+  flushPendingUserStateSave();
   stopKeyTrackerWorker();
   globalShortcut.unregisterAll();
 });

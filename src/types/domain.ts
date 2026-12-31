@@ -232,12 +232,45 @@ export type PhaseDisplayMode = 'toggle' | 'both';
 export type CyclePhase = 'opening' | 'loop';
 export type ProgressMode = 'static' | 'manual' | 'timer';
 export type ActionDisplayMode = 'keybind' | 'korean' | 'both';
+export type InputDeviceMode = 'keyboard' | 'xbox' | 'dualsense' | 'switch';
+
+export type KeyHistoryTone =
+  | 'slot'
+  | 'skill'
+  | 'liberation'
+  | 'echo'
+  | 'tuneBreak'
+  | 'basic'
+  | 'other';
+
+export interface KeyHistoryItem {
+  id: number;
+  code: string;
+  label: string;
+  kind: 'press' | 'hold';
+  count: number;
+  tone: KeyHistoryTone;
+  timestamp: number;
+}
 
 export interface InGameKeyBindings {
   skill: string;      // 공명 스킬 (기본 E)
   liberation: string; // 공명 해방 (기본 R)
   echo: string;       // 에코 스킬 (기본 Q)
   tuneBreak: string;  // 조화도 파괴 (선택 키, 비어있으면 '조화파괴')
+}
+
+export interface GamepadKeyBindings {
+  basic: string;      // 일반 공격 / 강공 (기본 X)
+  skill: string;      // 공명 스킬 (기본 Y)
+  liberation: string; // 공명 해방 (기본 RT)
+  echo: string;       // 에코 스킬 (기본 LB+X)
+  tuneBreak: string;  // 조화도 파괴 (기본 B)
+  jump: string;       // 점프 (기본 A)
+  dodge: string;      // 회피 (기본 RB)
+  slot1: string;      // 슬롯 1 교대 (기본 ↑)
+  slot2: string;      // 슬롯 2 교대 (기본 →)
+  slot3: string;      // 슬롯 3 교대 (기본 ↓)
 }
 
 export interface OverlayDisplayToggles {
@@ -265,8 +298,13 @@ export interface OverlaySettings {
   activePhase: CyclePhase;
   progressMode: ProgressMode;
   actionTrackerEnabled?: boolean;
+  keyHistoryEnabled?: boolean;
+  inputMode?: InputDeviceMode;
   actionDisplayMode: ActionDisplayMode;
   keyBindings: InGameKeyBindings;
+  gamepadBindings?: GamepadKeyBindings;
+  dualsenseBindings?: GamepadKeyBindings;
+  switchBindings?: GamepadKeyBindings;
   opacity: number;
   hudOpacity?: number;
   scale: number;

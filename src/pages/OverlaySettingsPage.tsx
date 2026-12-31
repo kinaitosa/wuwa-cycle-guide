@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   ArrowLeftRight,
+  Copy,
   Download,
   Gamepad2,
   Keyboard,
@@ -9,15 +11,31 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sliders,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import { PARTIES } from '../data';
+import {
+  DEFAULT_DUALSENSE_BINDINGS,
+  DEFAULT_SWITCH_BINDINGS,
+  DEFAULT_XBOX_BINDINGS,
+  DUALSENSE_BUTTON_OPTIONS,
+  getActiveGamepadBindings,
+  SWITCH_BUTTON_OPTIONS,
+  XBOX_BUTTON_OPTIONS,
+} from '../engine/actionFormatter';
+import {
+  formatKeyHistoryAsText,
+  formatKeyHistoryItem,
+  getKeyHistoryChipClass,
+} from '../engine/keyHistory';
 import { getOverlayBaseMinWidth } from '../engine/overlayBounds';
 import { buildPartyGroups, resolveActiveAppRotation } from '../engine/partyGroups';
 import { useAppStore } from '../store/useAppStore';
 import { OverlayHud } from '../overlay/OverlayHud';
 import type {
   ActionDisplayMode,
+  GamepadKeyBindings,
   InGameKeyBindings,
   OverlayDisplayToggles,
   OverlayHotkeys,
@@ -84,14 +102,20 @@ export function OverlaySettingsPage() {
     activeStepIndex,
     timerRunning,
     stepElapsedSec,
+    keyHistory,
+    clearKeyHistory,
     updateOverlay,
     setOverlayLayout,
     setPhaseDisplayMode,
     setProgressMode,
+    setInputMode,
     setActionDisplayMode,
     setKeyBinding,
     swapLiberationAndEchoKeys,
     resetKeyBindings,
+    setGamepadBinding,
+    resetGamepadBindings,
+    applyXboxDpadPreset,
     toggleDisplayOption,
     toggleActivePhase,
     setHotkey,
@@ -374,6 +398,121 @@ export function OverlaySettingsPage() {
             )}
           </div>
 
+          {/* Real-time Key-Input History Tracker (ON/OFF) */}
+          <div className="p-3 rounded-xl bg-slate-900/80 border border-sky-500/35 space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <Activity className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
+                <span className="text-xs font-bold text-sky-200">
+                  키입력 트래킹 (실시간 입력 기록)
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-pressed={Boolean(overlay.keyHistoryEnabled)}
+                onClick={() =>
+                  updateOverlay({ keyHistoryEnabled: !overlay.keyHistoryEnabled })
+                }
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border cursor-pointer transition-colors duration-150 ${
+                  overlay.keyHistoryEnabled
+                    ? 'bg-sky-500/25 text-sky-100 border-sky-300/75 shadow-[0_0_12px_rgba(56,189,248,0.25)]'
+                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-sky-400/50'
+                }`}
+              >
+                <span>키입력 기록</span>
+                <span className="font-display text-[10px]">
+                  {overlay.keyHistoryEnabled ? 'ON' : 'OFF'}
+                </span>
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              키보드 테스트처럼 방금 누른 키·마우스·Xbox 패드 입력을 실시간으로 기록해 오버레이 하단에 표시합니다.
+              연속 클릭(<span className="text-slate-200">평×3</span>)과 홀드(
+              <span className="text-slate-200">평꾹·X꾹</span>)를 자동 구분하며,{' '}
+              <strong className="font-display text-sky-200">{overlay.hotkeys.resetCycle || 'Alt+R'}</strong>로 기록을 비울 수 있습니다.
+            </p>
+            {overlay.keyHistoryEnabled && (
+              <div className="pt-2 border-t border-slate-800/80 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold text-slate-400">
+                    최근 입력 기록 ({keyHistory.length}건)
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={keyHistory.length === 0}
+                      onClick={() => {
+                        const mode = overlay.inputMode ?? 'keyboard';
+                        const activePad = getActiveGamepadBindings(
+                          mode,
+                          overlay.gamepadBindings,
+                          overlay.dualsenseBindings,
+                          overlay.switchBindings,
+                        );
+                        const text = formatKeyHistoryAsText(keyHistory, {
+                          bindings: overlay.keyBindings,
+                          inputMode: mode,
+                          gamepadBindings: activePad,
+                          displayMode: overlay.actionDisplayMode,
+                        });
+                        if (!text) return;
+                        navigator.clipboard?.writeText(text).catch(() => {});
+                        setStatusMsg(`입력 기록을 클립보드에 복사했습니다: ${text}`);
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 border border-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <Copy className="w-2.5 h-2.5" aria-hidden="true" />
+                      복사
+                    </button>
+                    <button
+                      type="button"
+                      disabled={keyHistory.length === 0}
+                      onClick={clearKeyHistory}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] bg-slate-800 hover:bg-rose-500/20 disabled:opacity-40 text-slate-300 hover:text-rose-200 border border-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <Trash2 className="w-2.5 h-2.5" aria-hidden="true" />
+                      지우기
+                    </button>
+                  </div>
+                </div>
+                <div className="min-h-[30px] p-2 rounded-lg bg-slate-950/80 border border-slate-800 flex flex-wrap items-center gap-1">
+                  {keyHistory.length === 0 ? (
+                    <span className="text-[10px] text-slate-500">
+                      키보드·마우스 또는 Xbox 패드 버튼을 누르면 여기에 실시간으로 기록됩니다.
+                    </span>
+                  ) : (
+                    keyHistory.map((item, idx) => {
+                      const mode = overlay.inputMode ?? 'keyboard';
+                      const activePad = getActiveGamepadBindings(
+                        mode,
+                        overlay.gamepadBindings,
+                        overlay.dualsenseBindings,
+                        overlay.switchBindings,
+                      );
+                      return (
+                        <span key={item.id} className="inline-flex items-center gap-1">
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-display border leading-none ${getKeyHistoryChipClass(item.tone)}`}
+                          >
+                            {formatKeyHistoryItem(item, {
+                              bindings: overlay.keyBindings,
+                              inputMode: mode,
+                              gamepadBindings: activePad,
+                              displayMode: overlay.actionDisplayMode,
+                            })}
+                          </span>
+                          {idx < keyHistory.length - 1 && (
+                            <span className="text-slate-600 text-[9px]" aria-hidden="true">→</span>
+                          )}
+                        </span>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Size, Scale, Opacity */}
           <div className="pt-2 border-t border-slate-800 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -477,99 +616,316 @@ export function OverlaySettingsPage() {
         </div>
 
         {/* In-Game Keybindings & Action Label Display Mode */}
-        <div className="ui-panel rounded-2xl p-4 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-100">
-              <Gamepad2 className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
-              인게임 키바인딩 & 액션 표기 방식
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={swapLiberationAndEchoKeys}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/50 cursor-pointer transition-colors"
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5" />
-                Q ↔ R 스왑
-              </button>
-              <button
-                type="button"
-                onClick={resetKeyBindings}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer transition-colors"
-              >
-                <RotateCcw className="w-3 h-3" />
-                기본값
-              </button>
-            </div>
-          </div>
+        {(() => {
+          const curInputMode = overlay.inputMode ?? 'keyboard';
+          const isGamepadMode =
+            curInputMode === 'xbox' ||
+            curInputMode === 'dualsense' ||
+            curInputMode === 'switch';
+          const isDualSense = curInputMode === 'dualsense';
+          const isSwitch = curInputMode === 'switch';
+          const activePad = getActiveGamepadBindings(
+            curInputMode,
+            overlay.gamepadBindings,
+            overlay.dualsenseBindings,
+            overlay.switchBindings,
+          );
+          const padOptions = isDualSense
+            ? DUALSENSE_BUTTON_OPTIONS
+            : isSwitch
+              ? SWITCH_BUTTON_OPTIONS
+              : XBOX_BUTTON_OPTIONS;
+          const xboxPad = { ...DEFAULT_XBOX_BINDINGS, ...(overlay.gamepadBindings ?? {}) };
+          const dsPad = { ...DEFAULT_DUALSENSE_BINDINGS, ...(overlay.dualsenseBindings ?? {}) };
+          const swPad = { ...DEFAULT_SWITCH_BINDINGS, ...(overlay.switchBindings ?? {}) };
 
-          {/* Action Display Mode selector */}
-          <div>
-            <div className="text-xs font-semibold text-slate-300 mb-1.5">
-              오버레이 액션 표기 방식 (택 1)
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  [
-                    'keybind',
-                    '키바인딩 표기',
-                    `${overlay.keyBindings.skill}/${overlay.keyBindings.liberation}/${overlay.keyBindings.echo}/${overlay.keyBindings.tuneBreak || 'F'} (내 키)`,
-                  ],
-                  ['korean', '한글 스킬명 표기', '스킬 / 해방 / 에코 (키 무관)'],
-                  [
-                    'both',
-                    '키 + 스킬명 병기',
-                    `${overlay.keyBindings.liberation}(해방) · ${overlay.keyBindings.echo}(에코)`,
-                  ],
-                ] as Array<[ActionDisplayMode, string, string]>
-              ).map(([id, title, sub]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setActionDisplayMode(id)}
-                  className={`text-left p-2.5 rounded-xl border cursor-pointer transition-colors ${
-                    overlay.actionDisplayMode === id
-                      ? 'bg-amber-500/18 border-amber-400 text-amber-100'
-                      : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-600'
-                  }`}
-                >
-                  <div className="text-xs font-bold">{title}</div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">{sub}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Custom Keybind Inputs */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-            {(
-              [
-                ['skill', '공명 스킬', '기본 E', 'text-violet-300'],
-                ['liberation', '공명 해방', '기본 R', 'text-rose-300'],
-                ['echo', '에코 스킬', '기본 Q', 'text-emerald-300'],
-                ['tuneBreak', '조화도 파괴', '기본 F', 'text-orange-300'],
-              ] as Array<[keyof InGameKeyBindings, string, string, string]>
-            ).map(([k, label, placeholder, colorCls]) => (
-              <div
-                key={k}
-                className="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800 space-y-1"
-              >
-                <div className={`text-[11px] font-semibold ${colorCls}`}>{label}</div>
-                <input
-                  type="text"
-                  value={overlay.keyBindings[k]}
-                  placeholder={placeholder}
-                  onChange={(e) => setKeyBinding(k, e.target.value.toUpperCase())}
-                  className="w-full px-2 py-1 text-center font-display text-sm font-bold rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-amber-400"
-                />
+          return (
+            <div className="ui-panel rounded-2xl p-4 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-100">
+                  <Gamepad2 className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                  인게임 입력 프리셋 & 액션 표기 방식
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {!isGamepadMode ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={swapLiberationAndEchoKeys}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/50 cursor-pointer transition-colors"
+                      >
+                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                        Q ↔ R 스왑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={resetKeyBindings}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer transition-colors"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        기본값
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          applyXboxDpadPreset(
+                            activePad.slot1 === '↑' ? 'left-up-right' : 'up-right-down',
+                          )
+                        }
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
+                          isDualSense
+                            ? 'bg-indigo-500/18 hover:bg-indigo-500/28 text-indigo-200 border-indigo-400/50'
+                            : isSwitch
+                              ? 'bg-rose-500/18 hover:bg-rose-500/28 text-rose-200 border-rose-400/50'
+                              : 'bg-emerald-500/18 hover:bg-emerald-500/28 text-emerald-200 border-emerald-400/50'
+                        }`}
+                        title="슬롯 1/2/3 교대 십자키 배치를 ↑/→/↓ ↔ ←/↑/→ 사이에서 즉시 전환합니다"
+                      >
+                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                        십자키 {activePad.slot1}/{activePad.slot2}/{activePad.slot3} 전환
+                      </button>
+                      <button
+                        type="button"
+                        onClick={resetGamepadBindings}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer transition-colors"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        {isDualSense
+                          ? '듀얼센스 기본값'
+                          : isSwitch
+                            ? '프로콘 기본값'
+                            : 'Xbox 기본값'}
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
-            ))}
-          </div>
-          <p className="text-[11px] text-slate-400">
-            키를 바꿔도 배지 색상(스킬=보라 · 해방=로즈 · 에코=에메랄드)은 그대로 유지되어 전투 중 혼동되지 않습니다.
-          </p>
-        </div>
+
+              {/* Input Device Preset Switcher (Keyboard vs Xbox vs DualSense vs Switch Pro) */}
+              <div>
+                <div className="text-xs font-semibold text-slate-300 mb-1.5">
+                  입력 장치 프리셋 (오버레이 표기 + 세부 진행 추적 + 키입력 트래킹 연동)
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={curInputMode === 'keyboard'}
+                    onClick={() => setInputMode('keyboard')}
+                    className={`text-left p-2.5 rounded-xl border cursor-pointer transition-colors ${
+                      curInputMode === 'keyboard'
+                        ? 'bg-sky-500/18 border-sky-400 text-sky-100'
+                        : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                    }`}
+                  >
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold">
+                      <Keyboard className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
+                      키보드 · 마우스
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">
+                      {overlay.keyBindings.skill}/{overlay.keyBindings.liberation}/
+                      {overlay.keyBindings.echo}/{overlay.keyBindings.tuneBreak || 'F'} · 1/2/3
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={curInputMode === 'xbox'}
+                    onClick={() => setInputMode('xbox')}
+                    className={`text-left p-2.5 rounded-xl border cursor-pointer transition-colors ${
+                      curInputMode === 'xbox'
+                        ? 'bg-emerald-500/18 border-emerald-400 text-emerald-100'
+                        : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                    }`}
+                  >
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold">
+                      <Gamepad2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" aria-hidden="true" />
+                      Xbox 패드
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">
+                      {xboxPad.basic} · {xboxPad.skill} · {xboxPad.liberation} · {xboxPad.echo}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={curInputMode === 'dualsense'}
+                    onClick={() => setInputMode('dualsense')}
+                    className={`text-left p-2.5 rounded-xl border cursor-pointer transition-colors ${
+                      curInputMode === 'dualsense'
+                        ? 'bg-indigo-500/20 border-indigo-400 text-indigo-100'
+                        : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                    }`}
+                  >
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold">
+                      <Gamepad2 className="w-3.5 h-3.5 text-indigo-300 shrink-0" aria-hidden="true" />
+                      듀얼센스 / PS
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">
+                      {dsPad.basic} · {dsPad.skill} · {dsPad.liberation} · {dsPad.echo}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={curInputMode === 'switch'}
+                    onClick={() => setInputMode('switch')}
+                    className={`text-left p-2.5 rounded-xl border cursor-pointer transition-colors ${
+                      curInputMode === 'switch'
+                        ? 'bg-rose-500/20 border-rose-400 text-rose-100'
+                        : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                    }`}
+                  >
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold">
+                      <Gamepad2 className="w-3.5 h-3.5 text-rose-300 shrink-0" aria-hidden="true" />
+                      닌텐도 프로콘
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">
+                      {swPad.basic} · {swPad.skill} · {swPad.liberation} · {swPad.echo}
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* Action Display Mode selector */}
+              <div>
+                <div className="text-xs font-semibold text-slate-300 mb-1.5">
+                  오버레이 액션 표기 방식 (택 1)
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      [
+                        'keybind',
+                        isGamepadMode ? '패드 버튼 표기' : '키바인딩 표기',
+                        isGamepadMode
+                          ? `${activePad.basic}/${activePad.skill}/${activePad.liberation}/${activePad.echo}`
+                          : `${overlay.keyBindings.skill}/${overlay.keyBindings.liberation}/${overlay.keyBindings.echo}/${overlay.keyBindings.tuneBreak || 'F'} (내 키)`,
+                      ],
+                      ['korean', '한글 스킬명 표기', '스킬 / 해방 / 에코 (키 무관)'],
+                      [
+                        'both',
+                        '키 + 스킬명 병기',
+                        isGamepadMode
+                          ? `${activePad.liberation}(해방) · ${activePad.echo}(에코)`
+                          : `${overlay.keyBindings.liberation}(해방) · ${overlay.keyBindings.echo}(에코)`,
+                      ],
+                    ] as Array<[ActionDisplayMode, string, string]>
+                  ).map(([id, title, sub]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setActionDisplayMode(id)}
+                      className={`text-left p-2.5 rounded-xl border cursor-pointer transition-colors ${
+                        overlay.actionDisplayMode === id
+                          ? 'bg-amber-500/18 border-amber-400 text-amber-100'
+                          : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                      }`}
+                    >
+                      <div className="text-xs font-bold">{title}</div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">{sub}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Custom Keybind Inputs (Keyboard vs Xbox vs DualSense) */}
+              {!isGamepadMode ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                  {(
+                    [
+                      ['skill', '공명 스킬', '기본 E', 'text-violet-300'],
+                      ['liberation', '공명 해방', '기본 R', 'text-rose-300'],
+                      ['echo', '에코 스킬', '기본 Q', 'text-emerald-300'],
+                      ['tuneBreak', '조화도 파괴', '기본 F', 'text-orange-300'],
+                    ] as Array<[keyof InGameKeyBindings, string, string, string]>
+                  ).map(([k, label, placeholder, colorCls]) => (
+                    <div
+                      key={k}
+                      className="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800 space-y-1"
+                    >
+                      <div className={`text-[11px] font-semibold ${colorCls}`}>{label}</div>
+                      <input
+                        type="text"
+                        value={overlay.keyBindings[k]}
+                        placeholder={placeholder}
+                        onChange={(e) => setKeyBinding(k, e.target.value.toUpperCase())}
+                        className="w-full px-2 py-1 text-center font-display text-sm font-bold rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-amber-400"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-2 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {(
+                      [
+                        ['basic', '일반공격/강공', 'text-slate-200'],
+                        ['skill', '공명 스킬', 'text-violet-300'],
+                        ['liberation', '공명 해방', 'text-rose-300'],
+                        ['echo', '에코 스킬', 'text-emerald-300'],
+                        ['tuneBreak', '조화도 파괴', 'text-orange-300'],
+                        ['jump', '점프', 'text-sky-300'],
+                        ['dodge', '회피', 'text-cyan-300'],
+                        ['slot1', '슬롯 1 교대', 'text-amber-200'],
+                        ['slot2', '슬롯 2 교대', 'text-amber-200'],
+                        ['slot3', '슬롯 3 교대', 'text-amber-200'],
+                      ] as Array<[keyof GamepadKeyBindings, string, string]>
+                    ).map(([k, label, colorCls]) => (
+                      <div
+                        key={k}
+                        className="p-2 rounded-xl bg-slate-900/75 border border-slate-800 space-y-1"
+                      >
+                        <div className={`text-[10px] font-semibold ${colorCls}`}>{label}</div>
+                        <select
+                          value={activePad[k]}
+                          onChange={(e) => setGamepadBinding(k, e.target.value)}
+                          className={`w-full px-1.5 py-1 text-center font-display text-xs font-bold rounded-lg bg-slate-950 border border-slate-700 text-slate-100 cursor-pointer focus:outline-none ${
+                            isDualSense ? 'focus:border-indigo-400' : 'focus:border-emerald-400'
+                          }`}
+                        >
+                          {padOptions.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+                  <p
+                    className={`text-[11px] leading-relaxed ${
+                      isDualSense
+                        ? 'text-indigo-200/90'
+                        : isSwitch
+                          ? 'text-rose-200/90'
+                          : 'text-emerald-300/90'
+                    }`}
+                  >
+                    {isDualSense ? (
+                      <>
+                        Windows 네이티브 Sony HID(<strong className="font-display">winmm.dll</strong>)와 XInput(Steam/DS4Windows)을 동시 지원해 USB·블루투스 듀얼센스(단일 버튼 ·{' '}
+                        <strong className="font-display">L1+□</strong> 조합 · <strong className="font-display">□꾹</strong> 홀드 · 십자키 교대)를 바로 인식합니다.
+                      </>
+                    ) : isSwitch ? (
+                      <>
+                        Windows 네이티브 Nintendo HID(<strong className="font-display">winmm.dll</strong>)와 XInput(BetterJoy/Steam)을 동시 지원해 스위치 프로콘의 반전 배열(
+                        <strong className="font-display">Y(평) · X(스킬) · ZR(해방) · L+Y(에코) · A(조화파괴) · B(점프)</strong>)을 바로 인식합니다.
+                      </>
+                    ) : (
+                      <>
+                        Windows 내장 XInput으로 Xbox 패드(단일 버튼 · <strong className="font-display">LB+X</strong> 조합 ·{' '}
+                        <strong className="font-display">X꾹</strong> 홀드 · 십자키 교대)를 실시간 감지합니다. 인게임에서 바꾼 버튼이 있으면 위 드롭다운에서 바로 맞출 수 있습니다.
+                      </>
+                    )}
+                  </p>
+                </div>
+              )}
+              <p className="text-[11px] text-slate-400">
+                키나 패드 버튼을 바꿔도 배지 색상(스킬=보라 · 해방=로즈 · 에코=에메랄드)은 그대로 유지되어 전투 중 혼동되지 않습니다.
+              </p>
+            </div>
+          );
+        })()}
 
         {/* Optional Reference Display Toggles */}
         <div className="ui-panel rounded-2xl p-4 space-y-2.5">
@@ -685,8 +1041,10 @@ export function OverlaySettingsPage() {
             activeStepIndex={activeStepIndex}
             timerRunning={timerRunning}
             stepElapsedSec={stepElapsedSec}
+            keyHistory={keyHistory}
             isPreview
             onTogglePhase={toggleActivePhase}
+            onClearKeyHistory={clearKeyHistory}
           />
         </div>
 

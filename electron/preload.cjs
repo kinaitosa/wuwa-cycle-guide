@@ -38,6 +38,8 @@ contextBridge.exposeInMainWorld('wuwaOverlay', {
     ipcRenderer.invoke('wuwa:update-hotkeys', overlaySettings),
   setKeyTrackerActive: (active, watchedKeys = []) =>
     ipcRenderer.invoke('wuwa:set-key-tracker-active', active, watchedKeys),
+  setKeyHistoryEnabled: (enabled, watchedKeys = []) =>
+    ipcRenderer.invoke('wuwa:set-key-history-enabled', enabled, watchedKeys),
   onStateSync: (cb) => {
     const listener = (_event, snap) => cb(snap);
     ipcRenderer.on('wuwa:state-updated', listener);

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_DUALSENSE_BINDINGS,
+  DEFAULT_SWITCH_BINDINGS,
+  DEFAULT_XBOX_BINDINGS,
+} from '../src/engine/actionFormatter';
+import {
+  gamepadLabelToTrackedCode,
   getWatchedBindingKeys,
   orderTrackerSteps,
   processTrackerKeyInput,
@@ -194,5 +200,120 @@ describe('세부 진행 체크(키 입력 연동) 엔진 검증', () => {
 
     const keys = getWatchedBindingKeys({ skill: 'E', liberation: 'Q', echo: 'R', tuneBreak: 'F' });
     expect(keys).toEqual(expect.arrayContaining(['1', '2', '3', 'E', 'Q', 'R', 'F']));
+
+    // 구버전 프로필처럼 tuneBreak가 빈 문자열이어도 기본 'F'가 자동 감시 목록에 포함되어야 함
+    const keysEmptyTune = getWatchedBindingKeys({ skill: 'E', liberation: 'Q', echo: 'R', tuneBreak: '' });
+    expect(keysEmptyTune).toEqual(expect.arrayContaining(['1', '2', '3', 'E', 'Q', 'R', 'F']));
+
+    // TAB / MMB 등 확장 키도 감시 목록에 정상 포함
+    const keysExtra = getWatchedBindingKeys({ skill: 'E', liberation: 'Q', echo: 'R', tuneBreak: 'TAB' });
+    expect(keysExtra).toContain('TAB');
+  });
+
+  it('Xbox 패드 기본 프리셋에서 X 평타/홀드, Y 스킬, RT 해방, LB+X 에코, 십자키(↑/→/↓) 교대가 정상 추적된다', () => {
+    expect(gamepadLabelToTrackedCode('LB+X', 'LB+X')).toBe('GP_LB+X');
+    expect(gamepadLabelToTrackedCode('→', '→')).toBe('GP_RIGHT');
+
+    const reqEcho = resolveActionRequirement('Q', steps[0], steps[1], DEFAULT_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS);
+    expect(reqEcho.expectedKeys).toEqual(['GP_LB+X']);
+    expect(reqEcho.badgeHint).toBe('LB+X');
+
+    const reqOutro = resolveActionRequirement('반주→안나', steps[0], steps[1], DEFAULT_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS);
+    expect(reqOutro.expectedKeys).toEqual(['GP_RIGHT']);
+    expect(reqOutro.badgeHint).toBe('[→]');
+    expect(reqOutro.autoSkipNextIntro).toBe(true);
+
+    // 모니에 변주(0)에서 Y(스킬) 바로 누르면 변주+E 통과 → 평꾹(반전)(2)
+    let st: ActionTrackerState = { stepIndex: 0, actionIndex: 0, hitCount: 0 };
+    st = processTrackerKeyInput(st, { code: 'GP_Y', kind: 'press' }, steps, DEFAULT_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS).nextState;
+    expect(st).toEqual({ stepIndex: 0, actionIndex: 2, hitCount: 0 });
+
+    // 평꾹(반전): X 짧게 누르면 무시, X 홀드로 통과 → R(3)
+    const shortX = processTrackerKeyInput(st, { code: 'GP_X', kind: 'press' }, steps, DEFAULT_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS);
+    expect(shortX.matched).toBe(false);
+    st = processTrackerKeyInput(st, { code: 'GP_X', kind: 'hold' }, steps, DEFAULT_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS).nextState;
+    expect(st).toEqual({ stepIndex: 0, actionIndex: 3, hitCount: 0 });
+
+    // R(RT) → Q(LB+X) → 반주→안나(십자키 →) → 안나 변주 자동 통과 후 E(1)
+    st = processTrackerKeyInput(st, { code: 'GP_RT', kind: 'press' }, steps, DEFAULT_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS).nextState;
+    expect(st).toEqual({ stepIndex: 0, actionIndex: 4, hitCount: 0 });
+    st = processTrackerKeyInput(st, { code: 'GP_LB+X', kind: 'press' }, steps, DEFAULT_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS).nextState;
+    expect(st).toEqual({ stepIndex: 0, actionIndex: 5, hitCount: 0 });
+    st = processTrackerKeyInput(st, { code: 'GP_RIGHT', kind: 'press' }, steps, DEFAULT_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS).nextState;
+    expect(st).toEqual({ stepIndex: 1, actionIndex: 1, hitCount: 0 });
+  });
+
+  it('3→1→2 편집 순서가 3-2-1로 강제 재정렬되지 않고, 반주→1·반주→캐릭터명·퀵스왑→1이 정확히 1번 키로 인식된다', () => {
+    const steps312: ResolvedRotationStep[] = [
+      makeStep(3, '구원', ['변주', 'E', '반주→1']),
+      makeStep(1, '플로로', ['변주', 'E', 'R', '반주→칸타렐라']),
+      makeStep(2, '칸타렐라', ['변주', 'E', '퀵스왑']),
+    ];
+
+    const ordered = orderTrackerSteps(steps312);
+    expect(ordered.map((s) => s.slot)).toEqual([3, 1, 2]);
+
+    // 3번 구원 '반주→1' → [1] 요구
+    const reqOutro1 = resolveActionRequirement('반주→1', ordered[0], ordered[1], DEFAULT_BINDINGS, 'keyboard', DEFAULT_XBOX_BINDINGS, ordered, 2);
+    expect(reqOutro1.expectedKeys).toEqual(['1']);
+    expect(reqOutro1.badgeHint).toBe('[1]');
+    expect(reqOutro1.autoSkipNextIntro).toBe(true);
+
+    // 3번에서 1번 키 입력 시 1번 플로로의 변주를 자동 통과하고 E(1)로 진입
+    let st: ActionTrackerState = { stepIndex: 0, actionIndex: 2, hitCount: 0 };
+    const toSlot1 = processTrackerKeyInput(st, { code: '1', kind: 'press' }, ordered, DEFAULT_BINDINGS);
+    expect(toSlot1.matched).toBe(true);
+    expect(toSlot1.nextState).toEqual({ stepIndex: 1, actionIndex: 1, hitCount: 0 });
+
+    // 1번 플로로 '반주→칸타렐라' → 캐릭터명에서 슬롯 2 추출
+    const reqByName = resolveActionRequirement('반주→칸타렐라', ordered[1], ordered[2], DEFAULT_BINDINGS, 'keyboard', DEFAULT_XBOX_BINDINGS, ordered, 3);
+    expect(reqByName.expectedKeys).toEqual(['2']);
+
+    // 2번 칸타렐라 끝 '퀵스왑' → 다음 스텝(구원 슬롯 3)의 [3] 요구 + 다음 변주 자동 통과
+    const reqQs = resolveActionRequirement('퀵스왑', ordered[2], ordered[0], DEFAULT_BINDINGS, 'keyboard', DEFAULT_XBOX_BINDINGS, ordered, 2);
+    expect(reqQs.expectedKeys).toEqual(['3']);
+    expect(reqQs.autoSkipNextIntro).toBe(true);
+
+    const toSlot3 = processTrackerKeyInput({ stepIndex: 2, actionIndex: 2, hitCount: 0 }, { code: '3', kind: 'press' }, ordered, DEFAULT_BINDINGS);
+    expect(toSlot3.matched).toBe(true);
+    expect(toSlot3.completedCycle).toBe(true);
+    expect(toSlot3.nextState).toEqual({ stepIndex: 0, actionIndex: 1, hitCount: 0 });
+  });
+
+  it('듀얼센스(PS) 프리셋에서 L1+□/△/R2/□꾹이 공용 GP_* 시그널로 정확히 추적된다', () => {
+    expect(gamepadLabelToTrackedCode('L1+□', 'L1+□')).toBe('GP_LB+X');
+    expect(gamepadLabelToTrackedCode('R2', 'R2')).toBe('GP_RT');
+    expect(gamepadLabelToTrackedCode('△', '△')).toBe('GP_Y');
+
+    const reqEcho = resolveActionRequirement('Q', steps[0], steps[1], DEFAULT_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS);
+    expect(reqEcho.expectedKeys).toEqual(['GP_LB+X']);
+    expect(reqEcho.badgeHint).toBe('L1+□');
+
+    let st: ActionTrackerState = { stepIndex: 0, actionIndex: 1, hitCount: 0 }; // E (△)
+    st = processTrackerKeyInput(st, { code: 'GP_Y', kind: 'press' }, steps, DEFAULT_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS).nextState;
+    expect(st).toEqual({ stepIndex: 0, actionIndex: 2, hitCount: 0 }); // 평꾹(반전) (□꾹)
+    st = processTrackerKeyInput(st, { code: 'GP_X', kind: 'hold' }, steps, DEFAULT_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS).nextState;
+    expect(st).toEqual({ stepIndex: 0, actionIndex: 3, hitCount: 0 }); // R (R2)
+    st = processTrackerKeyInput(st, { code: 'GP_RT', kind: 'press' }, steps, DEFAULT_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS).nextState;
+    expect(st).toEqual({ stepIndex: 0, actionIndex: 4, hitCount: 0 }); // Q (L1+□)
+    st = processTrackerKeyInput(st, { code: 'GP_LB+X', kind: 'press' }, steps, DEFAULT_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS).nextState;
+    expect(st).toEqual({ stepIndex: 0, actionIndex: 5, hitCount: 0 }); // 반주→안나 (→)
+  });
+
+  it('닌텐도 프로콘(Switch) 프리셋에서 물리 반전 배열(Y→GP_X, X→GP_Y, ZR→GP_RT, L+Y→GP_LB+X)이 정확히 추적된다', () => {
+    expect(gamepadLabelToTrackedCode('Y', 'Y', 'switch')).toBe('GP_X');
+    expect(gamepadLabelToTrackedCode('X', 'X', 'switch')).toBe('GP_Y');
+    expect(gamepadLabelToTrackedCode('B', 'B', 'switch')).toBe('GP_A');
+    expect(gamepadLabelToTrackedCode('A', 'A', 'switch')).toBe('GP_B');
+    expect(gamepadLabelToTrackedCode('L+Y', 'L+Y', 'switch')).toBe('GP_LB+X');
+    expect(gamepadLabelToTrackedCode('ZR', 'ZR', 'switch')).toBe('GP_RT');
+
+    const reqSkill = resolveActionRequirement('E', steps[0], steps[1], DEFAULT_BINDINGS, 'switch', DEFAULT_SWITCH_BINDINGS);
+    expect(reqSkill.expectedKeys).toEqual(['GP_Y']); // Switch North(X)
+    expect(reqSkill.badgeHint).toBe('X');
+
+    const reqEcho = resolveActionRequirement('Q', steps[0], steps[1], DEFAULT_BINDINGS, 'switch', DEFAULT_SWITCH_BINDINGS);
+    expect(reqEcho.expectedKeys).toEqual(['GP_LB+X']); // Switch L+Y
+    expect(reqEcho.badgeHint).toBe('L+Y');
   });
 });

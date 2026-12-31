@@ -24,7 +24,6 @@ import type { CyclePhase, PartyRotation, RotationStep } from '../types/domain';
 const QUICK_TOKENS = [
   '변주',
   '교대',
-  '퀵스왑',
   '평3',
   '강공',
   'E',
@@ -34,8 +33,23 @@ const QUICK_TOKENS = [
   '점프',
   '회피',
   '조화파괴',
-  '반주→',
+  '반주→1',
+  '반주→2',
+  '반주→3',
+  '퀵스왑→1',
+  '퀵스왑→2',
+  '퀵스왑→3',
 ];
+
+function parseActionsInput(raw: string): string[] {
+  const protectedText = raw
+    .replace(/(반주|퀵스왑|교대)\s*→\s*([^\s,→>]+)/g, '$1__OUTRO_ARROW__$2')
+    .replace(/(반주|퀵스왑|교대)\s*→(?=\s*$|\s*,)/g, '$1__OUTRO_ARROW__');
+  return protectedText
+    .split(/[→,>]+/)
+    .map((t) => t.trim().replace(/__OUTRO_ARROW__/g, '→'))
+    .filter(Boolean);
+}
 
 export function EditorPage() {
   const {
@@ -690,17 +704,14 @@ export function EditorPage() {
 
               <div>
                 <label className="block text-[10px] text-slate-400 mb-1">
-                  액션키 배치 (쉼표 `,` 또는 `→`로 구분)
+                  액션키 배치 (쉼표 `,` 또는 `→`로 구분 · 반주/교대 대상은{' '}
+                  <span className="text-amber-300 font-semibold">반주→1 / 반주→2 / 반주→3</span> 또는 캐릭터명으로 지정)
                 </label>
                 <input
                   type="text"
                   value={step.actions.join(' → ')}
                   onChange={(e) => {
-                    const tokens = e.target.value
-                      .split(/[→,>]+/)
-                      .map((t) => t.trim())
-                      .filter(Boolean);
-                    updateStep(idx, { actions: tokens });
+                    updateStep(idx, { actions: parseActionsInput(e.target.value) });
                   }}
                   className="w-full px-3 py-1.5 rounded-lg text-xs bg-slate-950 border border-slate-700 text-sky-100 focus:outline-none focus:border-sky-400"
                 />
@@ -710,7 +721,11 @@ export function EditorPage() {
                       key={tk}
                       type="button"
                       onClick={() => appendToken(idx, tk)}
-                      className="px-2 py-0.5 rounded text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer"
+                      className={`px-2 py-0.5 rounded text-[10px] border cursor-pointer transition-colors ${
+                        tk.startsWith('반주→') || tk.startsWith('퀵스왑→')
+                          ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border-amber-400/45'
+                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+                      }`}
                     >
                       + {tk}
                     </button>

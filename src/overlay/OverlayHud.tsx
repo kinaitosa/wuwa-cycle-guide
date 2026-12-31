@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent, useEffect, useRef } from 'react';
+import { memo, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef } from 'react';
 import {
   AlertTriangle,
   ChevronLeft,
@@ -13,15 +13,23 @@ import {
 } from 'lucide-react';
 import { ELEMENT_META, RESONATOR_BY_NAME } from '../data';
 import {
+  DEFAULT_DUALSENSE_BINDINGS,
   DEFAULT_KEY_BINDINGS,
+  DEFAULT_SWITCH_BINDINGS,
+  DEFAULT_XBOX_BINDINGS,
   formatActionToken,
   getActionChipClass,
+  getActiveGamepadBindings,
 } from '../engine/actionFormatter';
 import {
   getNextTrackerStepIndex,
   orderTrackerSteps,
   resolveActionRequirement,
 } from '../engine/actionTracker';
+import {
+  formatKeyHistoryItem,
+  getKeyHistoryChipClass,
+} from '../engine/keyHistory';
 import {
   computeRequiredOverlayMinBounds,
   type OverlayResizeMode,
@@ -30,6 +38,7 @@ import { formatResonatorWithMode } from '../engine/resonatorModes';
 import { ResonatorAvatar } from '../components/ResonatorAvatar';
 import type {
   CyclePhase,
+  KeyHistoryItem,
   OverlaySettings,
   ResolvedRotation,
   ResolvedRotationStep,
@@ -45,6 +54,7 @@ interface OverlayHudProps {
   trackerStepIndex?: number;
   trackerActionIndex?: number;
   trackerHitCount?: number;
+  keyHistory?: KeyHistoryItem[];
   isPreview?: boolean;
   fitTrigger?: number;
   onContentBoundsMeasure?: (
@@ -54,6 +64,7 @@ interface OverlayHudProps {
   ) => void;
   onTogglePhase?: () => void;
   onToggleActionTracker?: () => void;
+  onClearKeyHistory?: () => void;
   onStepPrev?: () => void;
   onStepNext?: () => void;
   onToggleTimer?: () => void;
@@ -63,7 +74,7 @@ interface OverlayHudProps {
   onChangeHudOpacity?: (value: number) => void;
 }
 
-export function OverlayHud({
+export const OverlayHud = memo(function OverlayHud({
   rotation,
   settings,
   activeStepIndex,
@@ -73,11 +84,13 @@ export function OverlayHud({
   trackerStepIndex = 0,
   trackerActionIndex = 0,
   trackerHitCount = 0,
+  keyHistory = [],
   isPreview = false,
   fitTrigger = 0,
   onContentBoundsMeasure,
   onTogglePhase,
   onToggleActionTracker,
+  onClearKeyHistory,
   onStepPrev,
   onStepNext,
   onToggleTimer,
@@ -91,8 +104,12 @@ export function OverlayHud({
     phaseDisplayMode,
     activePhase,
     progressMode,
+    inputMode = 'keyboard',
     actionDisplayMode = 'keybind',
     keyBindings = DEFAULT_KEY_BINDINGS,
+    gamepadBindings = DEFAULT_XBOX_BINDINGS,
+    dualsenseBindings = DEFAULT_DUALSENSE_BINDINGS,
+    switchBindings = DEFAULT_SWITCH_BINDINGS,
     opacity,
     hudOpacity = 1,
     scale,
@@ -323,9 +340,14 @@ export function OverlayHud({
     scale,
     phaseDisplayMode,
     activePhase,
+    inputMode,
     actionDisplayMode,
     keyBindings,
+    gamepadBindings,
+    dualsenseBindings,
+    switchBindings,
     displayToggles,
+    settings.keyHistoryEnabled,
     rotation,
   ]);
 
@@ -345,8 +367,18 @@ export function OverlayHud({
     onContentBoundsMeasure(minWidth, minHeight, true);
   }, [fitTrigger, isPreview, onContentBoundsMeasure, layout, scale]);
 
+  const activePadBindings = useMemo(
+    () =>
+      getActiveGamepadBindings(
+        inputMode,
+        gamepadBindings,
+        dualsenseBindings,
+        switchBindings,
+      ),
+    [inputMode, gamepadBindings, dualsenseBindings, switchBindings],
+  );
   const fmt = (rawAct: string) =>
-    formatActionToken(rawAct, actionDisplayMode, keyBindings);
+    formatActionToken(rawAct, actionDisplayMode, keyBindings, inputMode, activePadBindings);
   const showPhaseControls = rotation.hasDistinctOpening;
   const effectivePhaseDisplayMode = showPhaseControls ? phaseDisplayMode : 'toggle';
 
@@ -589,7 +621,16 @@ export function OverlayHud({
                             (idx === safeTrackStep && aIdx < trackerActionIndex))) ||
                         (step.isStarter && safeTrackStep === 0 && aIdx < trackerActionIndex));
                     const req = isTargetAction
-                      ? resolveActionRequirement(act, step, nextStep, keyBindings)
+                      ? resolveActionRequirement(
+                          act,
+                          step,
+                          nextStep,
+                          keyBindings,
+                          inputMode,
+                          activePadBindings,
+                          steps,
+                          aIdx,
+                        )
                       : null;
                     return (
                       <span key={aIdx} className="inline-flex items-center gap-1">
@@ -861,6 +902,60 @@ export function OverlayHud({
           renderPhaseBlock('loop', rotation.loopSteps, true)
         )}
 
+        {/* Optional Key-Input History Strip (키입력 트래킹 ON 시 표시) */}
+        {settings.keyHistoryEnabled && (
+          <div
+            className="pt-1.5 border-t border-slate-700/60 flex items-center gap-1.5 min-w-0"
+            data-no-drag="true"
+          >
+            <span className="shrink-0 font-display text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/50">
+              입력 기록
+            </span>
+            <div className="flex-1 min-w-0 flex items-center gap-1 overflow-hidden">
+              {keyHistory.length === 0 ? (
+                <span className="text-[10px] text-slate-400 truncate">
+                  키/패드 입력 대기 중... ({hotkeys.resetCycle} 초기화)
+                </span>
+              ) : (
+                keyHistory.slice(-14).map((item, hIdx, arr) => {
+                  const isNewest = hIdx === arr.length - 1;
+                  return (
+                    <span key={item.id} className="inline-flex items-center gap-0.5 shrink-0">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-display border leading-none whitespace-nowrap ${getKeyHistoryChipClass(item.tone)} ${
+                          isNewest ? 'ring-1 ring-sky-300 shadow-[0_0_10px_rgba(56,189,248,0.5)]' : 'opacity-85'
+                        }`}
+                      >
+                        {formatKeyHistoryItem(item, {
+                          bindings: keyBindings,
+                          inputMode,
+                          gamepadBindings: activePadBindings,
+                          displayMode: actionDisplayMode,
+                        })}
+                      </span>
+                      {!isNewest && (
+                        <span className="text-slate-500 text-[9px] select-none" aria-hidden="true">
+                          ›
+                        </span>
+                      )}
+                    </span>
+                  );
+                })
+              )}
+            </div>
+            {!locked && onClearKeyHistory && keyHistory.length > 0 && (
+              <button
+                type="button"
+                onClick={onClearKeyHistory}
+                className="shrink-0 px-1.5 py-0.5 rounded text-[10px] bg-slate-800/85 hover:bg-slate-700 text-slate-300 border border-slate-600/60 cursor-pointer transition-colors"
+                title={`입력 기록 지우기 (${hotkeys.resetCycle})`}
+              >
+                지우기
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Optional Notes: Party Warnings */}
         {displayToggles.showNotes && rotation.warnings.length > 0 && (
           <div className="pt-1 border-t border-slate-700/50 flex flex-wrap gap-1.5">
@@ -927,4 +1022,4 @@ export function OverlayHud({
       </div>
     </div>
   );
-}
+});

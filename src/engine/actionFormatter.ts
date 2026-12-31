@@ -1,4 +1,9 @@
-import type { ActionDisplayMode, InGameKeyBindings } from '../types/domain';
+import type {
+  ActionDisplayMode,
+  GamepadKeyBindings,
+  InGameKeyBindings,
+  InputDeviceMode,
+} from '../types/domain';
 
 export const DEFAULT_KEY_BINDINGS: InGameKeyBindings = {
   skill: 'E',
@@ -6,6 +11,132 @@ export const DEFAULT_KEY_BINDINGS: InGameKeyBindings = {
   echo: 'Q',
   tuneBreak: 'F',
 };
+
+/**
+ * 명조: 워더링 웨이브 기본 Xbox 컨트롤러 배치 프리셋
+ */
+export const DEFAULT_XBOX_BINDINGS: GamepadKeyBindings = {
+  basic: 'X',
+  skill: 'Y',
+  liberation: 'RT',
+  echo: 'LB+X',
+  tuneBreak: 'B',
+  jump: 'A',
+  dodge: 'RB',
+  slot1: '↑',
+  slot2: '→',
+  slot3: '↓',
+};
+
+export const XBOX_BUTTON_OPTIONS = [
+  'X',
+  'Y',
+  'A',
+  'B',
+  'RB',
+  'RT',
+  'LB',
+  'LT',
+  'LB+X',
+  'LB+Y',
+  'LB+A',
+  'LB+B',
+  'LB+RB',
+  'LB+RT',
+  '↑',
+  '→',
+  '↓',
+  '←',
+] as const;
+
+/**
+ * 명조: 워더링 웨이브 기본 PlayStation 듀얼센스(PS5) 배치 프리셋
+ */
+export const DEFAULT_DUALSENSE_BINDINGS: GamepadKeyBindings = {
+  basic: '□',
+  skill: '△',
+  liberation: 'R2',
+  echo: 'L1+□',
+  tuneBreak: '○',
+  jump: '×',
+  dodge: 'R1',
+  slot1: '↑',
+  slot2: '→',
+  slot3: '↓',
+};
+
+export const DUALSENSE_BUTTON_OPTIONS = [
+  '□',
+  '△',
+  '×',
+  '○',
+  'R1',
+  'R2',
+  'L1',
+  'L2',
+  'L1+□',
+  'L1+△',
+  'L1+×',
+  'L1+○',
+  'L1+R1',
+  'L1+R2',
+  '↑',
+  '→',
+  '↓',
+  '←',
+] as const;
+
+/**
+ * 명조: 워더링 웨이브 기본 닌텐도 스위치 프로콘 배치 프리셋 (물리 위치 기준 Xbox 대비 A↔B, X↔Y 반전)
+ */
+export const DEFAULT_SWITCH_BINDINGS: GamepadKeyBindings = {
+  basic: 'Y',
+  skill: 'X',
+  liberation: 'ZR',
+  echo: 'L+Y',
+  tuneBreak: 'A',
+  jump: 'B',
+  dodge: 'R',
+  slot1: '↑',
+  slot2: '→',
+  slot3: '↓',
+};
+
+export const SWITCH_BUTTON_OPTIONS = [
+  'Y',
+  'X',
+  'B',
+  'A',
+  'R',
+  'ZR',
+  'L',
+  'ZL',
+  'L+Y',
+  'L+X',
+  'L+B',
+  'L+A',
+  'L+R',
+  'L+ZR',
+  '↑',
+  '→',
+  '↓',
+  '←',
+] as const;
+
+export function getActiveGamepadBindings(
+  inputMode: InputDeviceMode = 'keyboard',
+  xboxBindings?: GamepadKeyBindings,
+  dualsenseBindings?: GamepadKeyBindings,
+  switchBindings?: GamepadKeyBindings,
+): GamepadKeyBindings {
+  if (inputMode === 'dualsense') {
+    return { ...DEFAULT_DUALSENSE_BINDINGS, ...(dualsenseBindings ?? {}) };
+  }
+  if (inputMode === 'switch') {
+    return { ...DEFAULT_SWITCH_BINDINGS, ...(switchBindings ?? {}) };
+  }
+  return { ...DEFAULT_XBOX_BINDINGS, ...(xboxBindings ?? {}) };
+}
 
 export type ActionSemanticKind =
   | 'battery'
@@ -63,15 +194,37 @@ export function formatActionToken(
   rawAction: string,
   mode: ActionDisplayMode,
   bindings: InGameKeyBindings,
+  inputMode: InputDeviceMode = 'keyboard',
+  gamepadBindings: GamepadKeyBindings = DEFAULT_XBOX_BINDINGS,
 ): string {
-  const sKey = (bindings.skill || 'E').trim().toUpperCase();
-  const lKey = (bindings.liberation || 'R').trim().toUpperCase();
-  const eKey = (bindings.echo || 'Q').trim().toUpperCase();
-  const tKey = (bindings.tuneBreak || '').trim().toUpperCase();
+  const isGamepad =
+    inputMode === 'xbox' || inputMode === 'dualsense' || inputMode === 'switch';
+  const fallbackPad =
+    inputMode === 'dualsense'
+      ? DEFAULT_DUALSENSE_BINDINGS
+      : inputMode === 'switch'
+        ? DEFAULT_SWITCH_BINDINGS
+        : DEFAULT_XBOX_BINDINGS;
+  const sKey = isGamepad
+    ? (gamepadBindings.skill || fallbackPad.skill).trim().toUpperCase()
+    : (bindings.skill || 'E').trim().toUpperCase();
+  const lKey = isGamepad
+    ? (gamepadBindings.liberation || fallbackPad.liberation).trim().toUpperCase()
+    : (bindings.liberation || 'R').trim().toUpperCase();
+  const eKey = isGamepad
+    ? (gamepadBindings.echo || fallbackPad.echo).trim().toUpperCase()
+    : (bindings.echo || 'Q').trim().toUpperCase();
+  const tKey = isGamepad
+    ? (gamepadBindings.tuneBreak || fallbackPad.tuneBreak).trim().toUpperCase()
+    : (bindings.tuneBreak || '').trim().toUpperCase();
+  const bKey = (gamepadBindings.basic || fallbackPad.basic).trim().toUpperCase();
+  const jKey = (gamepadBindings.jump || fallbackPad.jump).trim().toUpperCase();
+  const dKey = (gamepadBindings.dodge || fallbackPad.dodge).trim().toUpperCase();
+  const libEndsWithDigit = /\d$/.test(lKey);
 
   let text = rawAction;
 
-  // 1) 조화파괴 커스텀 키 반영 (기본 F)
+  // 1) 조화파괴 커스텀 키 반영 (키보드 기본 F / Xbox 기본 B / 듀얼센스 기본 ○)
   if (text.includes('조화파괴')) {
     if (mode === 'keybind' && tKey) {
       text = text.replace('조화파괴', tKey);
@@ -84,7 +237,7 @@ export function formatActionToken(
   // 매칭 우선순위: 강화E / 강E / EEE / EE / E / R1 / R2 / R꾹 / R / Q
   const tokenRegex = /(강화E|강E|EEE|EE|E|R1|R2|R꾹|R|Q)(?![A-Za-z])/g;
 
-  return text.replace(tokenRegex, (match) => {
+  text = text.replace(tokenRegex, (match) => {
     if (mode === 'korean') {
       switch (match) {
         case '강화E':
@@ -123,9 +276,9 @@ export function formatActionToken(
         case 'E':
           return `${sKey}(스킬)`;
         case 'R1':
-          return `${lKey}1(해방)`;
+          return libEndsWithDigit ? `${lKey}(해방1)` : `${lKey}1(해방)`;
         case 'R2':
-          return `${lKey}2(해방)`;
+          return libEndsWithDigit ? `${lKey}(해방2)` : `${lKey}2(해방)`;
         case 'R꾹':
           return `${lKey}꾹(해방)`;
         case 'R':
@@ -144,15 +297,15 @@ export function formatActionToken(
       case '강E':
         return `강${sKey}`;
       case 'EEE':
-        return sKey.repeat(3);
+        return sKey.length === 1 ? sKey.repeat(3) : `${sKey}×3`;
       case 'EE':
-        return sKey.repeat(2);
+        return sKey.length === 1 ? sKey.repeat(2) : `${sKey}×2`;
       case 'E':
         return sKey;
       case 'R1':
-        return `${lKey}1`;
+        return libEndsWithDigit ? `${lKey}(1)` : `${lKey}1`;
       case 'R2':
-        return `${lKey}2`;
+        return libEndsWithDigit ? `${lKey}(2)` : `${lKey}2`;
       case 'R꾹':
         return `${lKey}꾹`;
       case 'R':
@@ -163,4 +316,36 @@ export function formatActionToken(
         return match;
     }
   });
+
+  // 3) 게임패드(Xbox / 듀얼센스) 모드: 단일 패스로 일반공격(평/강공), 점프, 회피를 버튼 표기로 변환 (괄호 내 설명 원문 보존 · 이중 치환 원천 차단)
+  if (isGamepad && mode !== 'korean') {
+    const parenIdx = text.indexOf('(');
+    const head = parenIdx >= 0 ? text.slice(0, parenIdx) : text;
+    const tail = parenIdx >= 0 ? text.slice(parenIdx) : '';
+    const padTokenRegex = /(평꾹|강공|공평\d+|평\d+|평(?=×|$|\/|\s)|점프×\d+|점프|회피)/g;
+    const formattedHead = head.replace(padTokenRegex, (m) => {
+      if (m === '평꾹') return mode === 'both' ? `${bKey}꾹(평꾹)` : `${bKey}꾹`;
+      if (m === '강공') return mode === 'both' ? `${bKey}꾹(강공)` : `${bKey}꾹`;
+      if (m.startsWith('공평')) {
+        const n = m.slice(2);
+        return mode === 'both' ? `공${bKey}${n}(공평)` : `공${bKey}${n}`;
+      }
+      if (m.startsWith('평') && m.length > 1) {
+        const n = m.slice(1);
+        return mode === 'both' ? `${bKey}${n}(평)` : `${bKey}${n}`;
+      }
+      if (m === '평') return bKey;
+      if (m.startsWith('점프×')) {
+        const n = m.slice(3);
+        if (mode === 'both') return jKey === '×' ? `${jKey}(점프×${n})` : `${jKey}×${n}(점프)`;
+        return jKey === '×' ? `${jKey}(${n})` : `${jKey}×${n}`;
+      }
+      if (m === '점프') return mode === 'both' ? `${jKey}(점프)` : jKey;
+      if (m === '회피') return mode === 'both' ? `${dKey}(회피)` : dKey;
+      return m;
+    });
+    text = formattedHead + tail;
+  }
+
+  return text;
 }

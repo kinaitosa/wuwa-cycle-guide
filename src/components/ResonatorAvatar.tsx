@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { ELEMENT_META, RESONATOR_BY_NAME } from '../data';
 
 interface ResonatorAvatarProps {
@@ -14,7 +14,7 @@ const SIZE_CLASSES: Record<NonNullable<ResonatorAvatarProps['size']>, string> = 
   lg: 'w-14 h-14 text-base',
 };
 
-export function ResonatorAvatar({
+export const ResonatorAvatar = memo(function ResonatorAvatar({
   name,
   size = 'md',
   className = '',
@@ -41,6 +41,7 @@ export function ResonatorAvatar({
         <img
           src={activeSrc}
           alt={name}
+          decoding="async"
           onError={() => setSrcStage((s) => (s === 0 && localSrc && remoteSrc ? 1 : 2))}
           className="w-full h-full object-cover"
         />
@@ -49,4 +50,4 @@ export function ResonatorAvatar({
       )}
     </div>
   );
-}
+});

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyActionToken,
+  DEFAULT_DUALSENSE_BINDINGS,
   DEFAULT_KEY_BINDINGS,
+  DEFAULT_XBOX_BINDINGS,
   formatActionToken,
 } from '../src/engine/actionFormatter';
 
@@ -62,5 +64,34 @@ describe('인게임 키바인딩 & 액션 표기 변환 검증', () => {
     expect(formatActionToken('EE', 'keybind', customSkill)).toBe('GG');
     expect(formatActionToken('E(30pt)', 'keybind', customSkill)).toBe('G(30pt)');
     expect(formatActionToken('조화파괴', 'keybind', customSkill)).toBe('T');
+  });
+
+  it('Xbox 패드 기본 프리셋에서는 X/Y/RT/LB+X/B/A/RB 버튼으로 직관 표기되고 괄호 설명은 보존된다', () => {
+    expect(formatActionToken('E', 'keybind', DEFAULT_KEY_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS)).toBe('Y');
+    expect(formatActionToken('강E', 'keybind', DEFAULT_KEY_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS)).toBe('강Y');
+    expect(formatActionToken('R1', 'keybind', DEFAULT_KEY_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS)).toBe('RT1');
+    expect(formatActionToken('Q', 'keybind', DEFAULT_KEY_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS)).toBe('LB+X');
+    expect(formatActionToken('조화파괴', 'keybind', DEFAULT_KEY_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS)).toBe('B');
+    expect(formatActionToken('평3', 'keybind', DEFAULT_KEY_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS)).toBe('X3');
+    expect(formatActionToken('평꾹(자동 특수강공)', 'keybind', DEFAULT_KEY_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS)).toBe('X꾹(자동 특수강공)');
+    expect(formatActionToken('강공(광역관측)', 'keybind', DEFAULT_KEY_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS)).toBe('X꾹(광역관측)');
+    expect(formatActionToken('점프×3', 'keybind', DEFAULT_KEY_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS)).toBe('A×3');
+    expect(formatActionToken('Q', 'both', DEFAULT_KEY_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS)).toBe('LB+X(에코)');
+    expect(formatActionToken('R', 'korean', DEFAULT_KEY_BINDINGS, 'xbox', DEFAULT_XBOX_BINDINGS)).toBe('해방');
+  });
+
+  it('듀얼센스(PS) 기본 프리셋에서는 □/△/R2/L1+□/○/×/R1 및 R2(1)/R2(2)로 가독성 있게 표기된다', () => {
+    expect(formatActionToken('E', 'keybind', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('△');
+    expect(formatActionToken('강E', 'keybind', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('강△');
+    expect(formatActionToken('R', 'keybind', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('R2');
+    expect(formatActionToken('R1', 'keybind', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('R2(1)');
+    expect(formatActionToken('R2', 'keybind', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('R2(2)');
+    expect(formatActionToken('R1', 'both', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('R2(해방1)');
+    expect(formatActionToken('Q', 'keybind', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('L1+□');
+    expect(formatActionToken('조화파괴', 'keybind', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('○');
+    expect(formatActionToken('평3', 'keybind', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('□3');
+    expect(formatActionToken('강공(광역관측)', 'keybind', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('□꾹(광역관측)');
+    expect(formatActionToken('점프×3', 'keybind', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('×(3)');
+    expect(formatActionToken('회피', 'keybind', DEFAULT_KEY_BINDINGS, 'dualsense', DEFAULT_DUALSENSE_BINDINGS)).toBe('R1');
   });
 });

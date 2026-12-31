@@ -661,15 +661,15 @@ function buildSlot3StarterStep(
   evalMap: Record<string, EvaluatedMemberSpec>,
   specsByName: Record<string, UserResonatorSpec>,
 ): ResolvedRotationStep | undefined {
-  if (loopSteps.length !== 3) return undefined;
-  const slot3Step = loopSteps.find((s) => s.slot === 3);
-  const slot2Step = loopSteps.find((s) => s.slot === 2);
-  if (!slot3Step || !slot2Step) return undefined;
+  if (loopSteps.length !== 3 || loopSteps[0]?.slot !== 3) return undefined;
+  const slot3Step = loopSteps[0];
+  const nextStep = loopSteps[1];
+  if (!slot3Step || !nextStep) return undefined;
 
   const tpl = SLOT3_STARTER_TEMPLATES[slot3Step.resonator];
   if (!tpl) return undefined;
 
-  const nextTarget = slot2Step.resonator;
+  const nextTarget = nextStep.resonator;
   const rawActions = tpl.actions.map((a) =>
     a === '반주' ? `반주→${nextTarget}` : a,
   );
